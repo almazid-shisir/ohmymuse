@@ -1,0 +1,42 @@
+name: Judge
+# GitHub always takes this file from main, so a pull request cannot change it.
+# It never runs code from the pull request. It only compares files and reports.
+on:
+  workflow_run:
+    workflows: [Gate]
+    types: [completed]
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  judge:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RESULT: ${{ github.event.workflow_run.conclusion }}
+          URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          state=failure
+          git fetch -q origin "$SHA"
+          if out="$(bash tools/locked.sh origin/main "$SHA")"; then
+            if [ "$RESULT" = success ]; then
+              state=success; text="All tests passed. Spec and judge untouched."
+              [ "$out" != SPEC-ONLY ] || text="Spec change only. The owner must read it."
+            else
+              text="Gate result: $RESULT"
+            fi
+          else
+            echo "$out"; text="Protected files were changed."
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$state" -f context=judge -f description="$text" -f target_url="$URL"
+          echo "$state: $text"

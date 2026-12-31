@@ -19,12 +19,12 @@ Core discipline: **one change, one measurement, keep or revert.** Never stack un
 ## 2. Freeze the Measurement Harness
 
 - Build a repeatable benchmark command (median of N runs, printing error count + work done) and prove it separates slow vs fast cases.
-- Freeze the harness before optimizing (hash it into `.verifier.sha256` if needed so attempts cannot game the benchmark).
-- Record the baseline metric AND a green regression gate (`just verify` / stack checks).
+- Freeze the harness before optimizing (commit it first, and reject any attempt that edits it).
+- Record the baseline metric AND a green regression gate (`tools/gate.sh`).
 
 ## 3. Open the Decision Log
 
-Use `show-me-your-work` (`~/workspace/custom-skills/show-me-your-work/scripts/log.sh`) to log every attempt to `decisions.tsv` (gitignored): hypothesis, change, before → after delta, regression status, and verdict (`kept` or `reverted`).
+Log every attempt as one row in `docs/decisions.tsv`, committed with the work: hypothesis, change, before → after delta, regression status, and verdict (`kept` or `reverted`).
 
 ## 4. Run the Loop (One Hypothesis per Iteration)
 
@@ -42,4 +42,4 @@ Use `show-me-your-work` (`~/workspace/custom-skills/show-me-your-work/scripts/lo
 
 ## Output
 
-Report: metric & target, baseline → final (% delta), total iterations (kept vs reverted), 1-line summary of each accepted commit, `decisions.tsv` path, and the next best hypothesis if pushed further.
+Report: metric & target, baseline → final (% delta), total iterations (kept vs reverted), 1-line summary of each accepted commit, `docs/decisions.tsv` path, and the next best hypothesis if pushed further.

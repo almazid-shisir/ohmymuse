@@ -1,0 +1,13 @@
+.worktrees/
+.evidence/
+.env
+.env.*
+!.env.example
+target/
+node_modules/
+dist/
+.next/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

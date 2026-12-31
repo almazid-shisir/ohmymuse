@@ -1,6 +1,6 @@
 name: test-driven-development
 version: "7.1.0-muse.2"
-description: "Strict red-green-refactor TDD discipline before writing production Rust code; complements cargo nextest and .verifier.sha256 locks. Do not use for running existing verification gates only."
+description: "Strict red-green-refactor TDD discipline before writing production Rust code; Do not use for running existing verification gates only."
 triggers:
   - "tdd"
   - "failing test first"

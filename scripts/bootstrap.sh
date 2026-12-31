@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Idempotent 1-command Meta Muse Full-Stack + Rust Beast bootstrapper (v4 Full-Stack + pstack Beast Edition).
+# Sets up a Muse computer in one command (v5). Safe to run again.
 # Installs everything persistently under $HOME (/home/hatch on Meta Muse).
 # Flags:
-#   --skip-native-files   Do not overwrite ~/IDENTITY.md .. ~/MEMORY.md
-#   --skip-cargo-tools    Skip installing cargo-nextest / ohmyrust / deny / machete / mutants / gc
+#   --skip-native-files   Leave ~/IDENTITY.md .. ~/MEMORY.md alone
+#   --skip-cargo-tools    Skip installing cargo-nextest / ohmyrust / deny / machete / mutants
 #   --skip-egress-check   Skip initial HTTPS egress preflight check
 set -euo pipefail
 
@@ -41,8 +41,8 @@ if [ ! -x "/usr/bin/cc" ]; then
 fi
 
 if [ "${SKIP_EGRESS}" -eq 0 ]; then
-  for url in "https://github.com" "https://get.nexte.st" "https://conda.anaconda.org"; do
-    if ! curl --proto '=https' --tlsv1.2 -fsSI --max-time 10 "${url}" >/dev/null 2>&1; then
+  for url in "https://github.com" "https://conda.anaconda.org"; do
+    if ! curl --proto '=https' --tlsv1.2 -sSI --max-time 10 "${url}" >/dev/null 2>&1; then
       echo "ERROR: HTTPS egress blocked or unreachable for ${url}. Approve web egress or check proxy settings." >&2
       exit 2
     fi
@@ -62,39 +62,49 @@ mkdir -p \
   "${HOME}/workspace/bin" \
   "${HOME}/workspace/projects" \
   "${HOME}/workspace/project-template" \
-  "${HOME}/workspace/prompts" \
   "${HOME}/workspace/custom-skills" \
   "${HOME}/workspace/pixi-global" \
   "${HOME}/memory/topics"
 
+BACKUP_DIR="${HOME}/workspace/backups/ohmymuse-$(date +%Y%m%d-%H%M%S)"
+# Moves something the user or Muse may have changed out of the way, never deletes it.
+retire() {
+  [ -e "$1" ] || return 0
+  mkdir -p "${BACKUP_DIR}/$(dirname "${1#"${HOME}"/}")"
+  mv "$1" "${BACKUP_DIR}/${1#"${HOME}"/}"
+}
+
 if [ "${SKIP_NATIVE}" -eq 0 ]; then
-  echo "==> [2/7] Backing up existing native files and installing 6 lean Full-Stack Beast files"
-  BACKUP_DIR="${HOME}/workspace/backups/pre-forge-$(date +%Y%m%d-%H%M%S)"
-  mkdir -p "${BACKUP_DIR}"
-  for f in IDENTITY.md SOUL.md USER.md AGENTS.md TOOLS.md MEMORY.md; do
-    if [ -f "${HOME}/${f}" ]; then
-      cp -a "${HOME}/${f}" "${BACKUP_DIR}/${f}"
-    fi
-    cp -a "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
+  echo "==> [2/7] Installing the native files"
+  for f in IDENTITY.md SOUL.md AGENTS.md TOOLS.md; do
+    cmp -s "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}" && continue
+    retire "${HOME}/${f}"
+    cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
   done
-  echo "    Backup saved to: ${BACKUP_DIR}"
+  # These two hold what Muse has learned. Add our lines once and keep everything that is there.
+  for f in USER.md MEMORY.md; do
+    if [ ! -e "${HOME}/${f}" ]; then
+      cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
+    elif ! grep -q "ohmymuse" "${HOME}/${f}"; then
+      mkdir -p "${BACKUP_DIR}"; cp -a "${HOME}/${f}" "${BACKUP_DIR}/${f}"
+      { echo; sed '1,/^$/d' "${REPO_ROOT}/native-files/${f}"; } >> "${HOME}/${f}"
+      echo "    ${f}: kept yours, added the kit's lines at the end"
+    fi
+  done
 else
   echo "==> [2/7] Skipping native files (--skip-native-files)"
 fi
 
-echo "==> [3/7] Installing helper scripts, project-template, and QA prompts under ~/workspace/"
-install -m 0755 "${REPO_ROOT}/scripts/rehydrate.sh" "${HOME}/workspace/bin/rehydrate.sh"
-install -m 0755 "${REPO_ROOT}/scripts/bd-safe.sh" "${HOME}/workspace/bin/bd-safe.sh"
-install -m 0755 "${REPO_ROOT}/scripts/verify.sh" "${HOME}/workspace/bin/verify.sh"
-install -m 0755 "${REPO_ROOT}/scripts/new-rust-project.sh" "${HOME}/workspace/bin/new-rust-project.sh"
-install -m 0755 "${REPO_ROOT}/scripts/new-fullstack-project.sh" "${HOME}/workspace/bin/new-fullstack-project.sh"
-install -m 0755 "${REPO_ROOT}/scripts/worktree-audit.sh" "${HOME}/workspace/bin/worktree-audit.sh"
-
+echo "==> [3/7] Installing helper scripts and the project template under ~/workspace/"
+for f in rehydrate.sh heavy.sh verify.sh new-project.sh worktree-audit.sh; do
+  install -m 0755 "${REPO_ROOT}/scripts/${f}" "${HOME}/workspace/bin/${f}"
+done
 rm -rf "${HOME}/workspace/project-template"
 cp -a "${REPO_ROOT}/project-template" "${HOME}/workspace/project-template"
-
-rm -rf "${HOME}/workspace/prompts"
-cp -a "${REPO_ROOT}/prompts" "${HOME}/workspace/prompts"
+# Left over from v4
+for f in bin/bd-safe.sh bin/new-rust-project.sh bin/new-fullstack-project.sh prompts; do
+  retire "${HOME}/workspace/${f}"
+done
 
 # Interactive shell convenience only (non-interactive shells must explicitly source rehydrate.sh)
 BASHRC_MARKER="# >>> muse-rust-beast-kit rehydrate >>>"
@@ -112,14 +122,18 @@ fi
 # shellcheck source=/dev/null
 source "${HOME}/workspace/bin/rehydrate.sh"
 
-echo "==> [4/7] Installing 20 native Meta Muse custom skills (12 Full-Stack/Superpowers + 8 pstack Beast) into ~/workspace/custom-skills/"
-for skill_dir in "${REPO_ROOT}/custom-skills"/*; do
-  [ -d "${skill_dir}" ] || continue
-  skill_name="$(basename "${skill_dir}")"
-  rm -rf "${HOME}/workspace/custom-skills/${skill_name}"
-  cp -a "${skill_dir}" "${HOME}/workspace/custom-skills/${skill_name}"
-  if [ -f "${HOME}/workspace/custom-skills/${skill_name}/scripts/log.sh" ]; then chmod +x "${HOME}/workspace/custom-skills/${skill_name}/scripts/log.sh"; fi
-  echo "    Installed native custom skill: ${skill_name}"
+echo "==> [4/7] Installing custom skills into ~/workspace/custom-skills/"
+for name in subagent-driven-development requesting-code-review using-git-worktrees \
+  verification-before-completion show-me-your-work unslop; do
+  retire "${HOME}/workspace/custom-skills/${name}"   # replaced by beast-build in v5
+done
+for skill_dir in "${REPO_ROOT}/custom-skills"/*/; do
+  name="$(basename "${skill_dir}")"
+  dst="${HOME}/workspace/custom-skills/${name}"
+  diff -rq "${skill_dir}" "${dst}" >/dev/null 2>&1 && continue
+  retire "${dst}"
+  cp -a "${skill_dir}" "${dst}"
+  echo "    ${name}"
 done
 
 echo "==> [5/7] Installing Pixi persistently into ${PIXI_HOME}/bin/pixi"
@@ -137,7 +151,7 @@ if [ ! -x "${PIXI_HOME}/bin/pixi" ]; then
   rm -f "${TMP_TGZ}"
 fi
 
-echo "==> [6/7] Installing locked Pixi global environment (Rust 1.101, sccache, Beads 1.5.1, uv, ruff, ripgrep, sqlite, just)"
+echo "==> [6/7] Installing locked Pixi global environment (Rust, sccache, uv, ruff)"
 cp -a "${REPO_ROOT}/pixi-global/pixi.toml" "${HOME}/workspace/pixi-global/pixi.toml"
 cp -a "${REPO_ROOT}/pixi-global/pixi.lock" "${HOME}/workspace/pixi-global/pixi.lock"
 (cd "${HOME}/workspace/pixi-global" && pixi install --locked)
@@ -147,20 +161,13 @@ cp -a "${REPO_ROOT}/pixi-global/pixi.lock" "${HOME}/workspace/pixi-global/pixi.l
 source "${HOME}/workspace/bin/rehydrate.sh"
 
 if [ "${SKIP_CARGO_TOOLS}" -eq 0 ]; then
-  echo "==> [7/7] Installing Rust CLI tools into persistent ${CARGO_HOME}/bin (nextest, binstall, ohmyrust, deny, machete, mutants, gc)"
+  echo "==> [7/7] Installing Rust CLI tools into persistent ${CARGO_HOME}/bin (binstall, nextest, ohmyrust, deny, machete, mutants)"
   if [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
     if gh auth status >/dev/null 2>&1; then
       _GH_TOK="$(gh auth token 2>/dev/null || true)"
       [ -n "${_GH_TOK}" ] && export GITHUB_TOKEN="${_GH_TOK}"
       unset _GH_TOK
     fi
-  fi
-
-  if ! command -v cargo-nextest >/dev/null 2>&1; then
-    TMP_NT="$(mktemp "${TMPDIR}/nextest.XXXXXX.tar.gz")"
-    curl --proto '=https' --tlsv1.2 -fsSL "https://get.nexte.st/latest/linux" -o "${TMP_NT}"
-    tar -xzf "${TMP_NT}" -C "${CARGO_HOME}/bin"
-    rm -f "${TMP_NT}"
   fi
 
   if ! command -v cargo-binstall >/dev/null 2>&1; then
@@ -170,6 +177,9 @@ if [ "${SKIP_CARGO_TOOLS}" -eq 0 ]; then
     rm -f "${TMP_BI}"
   fi
 
+  if ! command -v cargo-nextest >/dev/null 2>&1; then
+    cargo binstall --no-confirm --disable-telemetry cargo-nextest || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-nextest
+  fi
   if ! command -v ohmyrust >/dev/null 2>&1; then
     cargo binstall --no-confirm --disable-telemetry ohmyrust || env RUSTC_WRAPPER="" cargo install --locked -j 2 --git https://github.com/agnogad/ohmyrust
   fi
@@ -181,10 +191,6 @@ if [ "${SKIP_CARGO_TOOLS}" -eq 0 ]; then
   fi
   if ! command -v cargo-mutants >/dev/null 2>&1; then
     cargo binstall --no-confirm --disable-telemetry cargo-mutants || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-mutants
-  fi
-  # NOTE: crates.io cargo-gc is an unrelated placeholder; install leostera/cargo-gc from GitHub!
-  if ! command -v cargo-gc >/dev/null 2>&1; then
-    env RUSTC_WRAPPER="" cargo install --locked -j 2 --git https://github.com/leostera/cargo-gc || echo "WARN: cargo-gc install skipped (non-fatal)" >&2
   fi
 else
   echo "==> [7/7] Skipping cargo tools (--skip-cargo-tools)"

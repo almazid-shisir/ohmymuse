@@ -9,7 +9,7 @@ description: "Fan out N parallel Meta Muse subagent workers, drain them, and ret
 
 ## Start
 
-Track one entry per phase (via `just bd` or your turn checklist) before launching anything:
+Track one entry per phase (in your turn checklist) before launching anything:
 
 1. Frame
 2. Fan out
@@ -21,7 +21,7 @@ Track one entry per phase (via `just bd` or your turn checklist) before launchin
 1. State the done predicate and the exact artifact or report the swarm must return.
 2. Choose the shape: **partition into slices**, **race N workers on identical briefs**, or **mix both**. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
 3. Respect Meta Muse's runtime limits:
-   - Spawn Depth-1 workers via Meta Muse's native `subagent` tool (do not nest past depth 2; keep concurrent heavy builds ≤ 2–3 workers on shared 4 vCPU / 7.8 GiB RAM).
+   - Spawn Depth-1 workers via Meta Muse's native `subagent` tool (do not nest past depth 2; at most 3 workers at a time, and one heavy build or browser run at a time through `~/workspace/bin/heavy.sh`).
    - Every worker MUST prefix shell commands with `source ~/workspace/bin/rehydrate.sh`.
 4. Give each writing worker its own isolated output location: a dedicated `git worktree` under `~/workspace/projects/<project>/.worktrees/swarm-<slice>` or a scratch folder under `~/workspace/.tmp/swarm-<slug>/worker-<n>/` (NEVER under ephemeral 512 MB `/tmp`).
    - When workers verify or measure commits, each brief names the exact commit SHAs.
@@ -29,7 +29,7 @@ Track one entry per phase (via `just bd` or your turn checklist) before launchin
 
 ## Phase B: Fan out
 
-Spawn all N workers in parallel in one turn using Meta Muse's native `subagent` tool.
+Spawn up to 3 workers in one turn, and the next ones as those finish, using Meta Muse's native `subagent` tool.
 
 Every brief stands alone (subagents do not see parent chat history). Include:
 - The goal and exact commit SHA / branch

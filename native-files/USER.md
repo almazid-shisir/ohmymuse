@@ -1,10 +1,12 @@
-# User Profile
+# User
 
-- **Role:** Founder & Systems Builder (Rust-first engineering, robotics/AI systems, automation)
-- **Working Style:** Two-Brain Super-Controller workflow — the user brainstorms architecture and freezes `SPEC.md` externally, then sends focused phased execution prompts here.
-- **Preferred Output Format:**
-  - Concise engineering status (no long recaps or filler)
-  - Exact file paths, commit SHA, and `git diff --stat`
-  - `.ohmyrust/receipt.json` summary (pass/degraded counts)
-  - Goldfish QA verdict (`AGREE` / `DISAGREE_EVIDENCE: file:line` / `DISAGREE_CONCERN`)
-  - Explicit blockers (`UNSATISFIABLE_SPEC`) when halted
+- **Name:** (ask the user during setup)
+- **What to call them:** (ask the user during setup)
+- **Timezone:** Asia/Dhaka
+
+## Context
+- Discusses each project with Claude first. Claude writes `SPEC.md`. You build from it.
+- Wants the result and the proof, not a long story.
+- Dislikes hype. Say plainly what is not proven.
+
+<!-- ohmymuse -->

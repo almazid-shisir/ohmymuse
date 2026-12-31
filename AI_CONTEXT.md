@@ -1,3 +1,10 @@
+> **v5 (2026-12-31) replaces most of what is described below.** This file is the v4 decision log, kept for history. Current state: `README.md`.
+>
+> - The judge moved from files on the Muse computer (`.verifier.sha256`, `just lock`) to GitHub, because v4 passed a locked test that asserted `2 + 2 = 5`.
+> - Beads was removed. `PROGRESS.md` and git hold the state.
+> - `beast-build` replaced six overlapping skills: `subagent-driven-development`, `requesting-code-review`, `using-git-worktrees`, `verification-before-completion`, `show-me-your-work` and `unslop`.
+> - Bootstrap no longer overwrites Muse's `MEMORY.md` and `USER.md`.
+
 # AI_CONTEXT.md — Complete Architectural Brief & Decision Log for Independent Review (`almazid-shisir/ohmymuse` v4)
 
 > **Purpose of this document:** This is the complete, A-to-Z engineering context of everything we researched, debated, rejected, built, and live-verified across our full design session to create **`almazid-shisir/ohmymuse` (v4 — Full-Stack + `pstack` Beast Edition)**.

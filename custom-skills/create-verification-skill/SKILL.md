@@ -7,13 +7,13 @@ description: "Generate a Meta Muse native verification skill under ~/workspace/c
 
 > Adapted from `pstack` (MIT, Lauren Tan) for Meta Muse's persistent `~/workspace/custom-skills/` architecture.
 
-Every serious project needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture durable evidence. This skill generates a Meta Muse native skill at **`~/workspace/custom-skills/verify-<app>/`** (`SKILL.md` + `skill.yaml` + `features/`) written for a cold future agent or Depth-1 Goldfish QA subagent.
+Every serious project needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture durable evidence. This skill generates a Meta Muse native skill at **`~/workspace/custom-skills/verify-<app>/`** (`SKILL.md` + `skill.yaml` + `features/`) written for a cold future agent or fresh review subagent.
 
 ## 1. Interview the Repo, Not the User
 
 Inspect the codebase directly (ask only what cannot be observed):
 - **Surface:** Web UI, API/service, CLI/TUI, Rust daemon, Python worker, or full-stack?
-- **Run:** exact local start command (`just`, `npm`/`bun`, `uv`, `cargo run`), ports, env vars, migrations, seed data. Prefix shell commands with `source ~/workspace/bin/rehydrate.sh`.
+- **Run:** exact local start command (`npm`/`bun`, `uv`, `cargo run`), ports, env vars, migrations, seed data. Prefix shell commands with `source ~/workspace/bin/rehydrate.sh`.
 - **Drive:** existing harnesses first (Playwright/E2E, `curl`, `tmux`/PTY). Keep browser/Playwright caches under `/home/hatch` (never `/tmp`).
 - **Observe:** screenshots, terminal transcripts, HTTP responses, logs, exit codes, SQLite/Postgres DB state.
 - **Isolate:** can two instances run side by side (ports, data dirs)? If not, explicitly refuse double-driving.

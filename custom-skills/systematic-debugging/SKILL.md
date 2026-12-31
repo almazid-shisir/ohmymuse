@@ -3,13 +3,8 @@ name: systematic-debugging
 description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes
 ---
 
-> **MUSE.AI RUNTIME BRIDGE (SUPERSEDES `.muse-plugin` / `muse-tools.md` — READ FIRST):**
-> - **File & Shell Tools:** Use `muse` core namespace (file read/write/edit + bash shell). Do NOT call nonexistent `read_file`, `write_file`, `edit_file`, or `read_skill`.
-> - **Skill Loading:** Load skills from `~/workspace/custom-skills/<name>/SKILL.md`.
-> - **Subagents:** Use `subagent` namespace (max depth 2: coordinator -> child).
-> - **Task Tracking:** Use `todo` namespace for in-task checklists and `~/workspace/bin/bd-safe.sh` (`just bd`) for durable Beads DAG state. Do NOT call `write_todos`.
-> - **Rust Tooling:** Prefix non-interactive commands with `source ~/workspace/bin/rehydrate.sh`; use `ohmyrust` CLI only (never MCP).
-> - **Compaction Safety (272k trigger):** After any compaction event, re-read this `SKILL.md` from disk before executing steps.
+> **On Muse:** load skills from `~/workspace/custom-skills/<name>/SKILL.md`. Start shell commands in subagents with `source ~/workspace/bin/rehydrate.sh`. Run builds and full test runs through `~/workspace/bin/heavy.sh`. At most 3 subagents at a time. Re-read this file after a long chat is compacted.
+
 
 # Systematic Debugging
 
@@ -194,7 +189,7 @@ You MUST complete each phase before proceeding to the next.
    - Test passes now?
    - No other tests broken?
    - Issue actually resolved?
-   - Use the `superpowers:verification-before-completion` skill before claiming success
+   - Run the test again yourself and read the output before claiming success
 
 4. **If Fix Doesn't Work**
    - STOP

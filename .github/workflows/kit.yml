@@ -1,0 +1,27 @@
+name: Kit
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install uv and bun
+        run: |
+          pipx install uv
+          npm install --global bun
+      - name: Check the scripts
+        run: shellcheck -S warning -e SC1090,SC1091 scripts/*.sh tests/*.sh project-template/tools/*.sh
+      - name: Try to cheat the judge
+        run: bash tests/kit-test.sh python rust web
+      - name: Test the heavy-job queue
+        run: bash tests/heavy-test.sh
+      - name: Install the kit twice into an empty home
+        run: bash tests/install-test.sh

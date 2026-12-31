@@ -18,7 +18,7 @@ Adversaries try to break a change or design. A finding survives **only** when an
 
 Create 2–3 isolated `git worktree` copies under `~/workspace/projects/<project>/.worktrees/interrogate-<n>` (copying any uncommitted diff into each worktree so every adversary tests the exact live state).
 
-Spawn 2–3 parallel Depth-1 adversary `subagent` workers in one turn (give each a distinct attack surface when helpful: e.g., Edge Cases/Inputs, Concurrency/State/DB, Security/Error Paths). Give each adversary the scope, the Intent, its worktree path, `source ~/workspace/bin/rehydrate.sh`, and this exact brief:
+Spawn 1–3 parallel Depth-1 adversary `subagent` workers in one turn (one is enough for a small change) (give each a distinct attack surface when helpful: e.g., Edge Cases/Inputs, Concurrency/State/DB, Security/Error Paths). Give each adversary the scope, the Intent, its worktree path, `source ~/workspace/bin/rehydrate.sh`, `~/workspace/bin/heavy.sh` for builds, and this exact brief:
 
 > Break this change. Prove each finding with a real run against the actual code: a failing test, a repro script, or command output showing wrong behavior. For a design or plan, run a prototype or probe the current tree. Keep repros inside your own worktree. Report each finding with: (1) title, (2) exact command run, (3) actual output printed, and (4) the output the Intent requires. Leave out anything you did not run (no style nits, naming opinions, or hypothetical future risks). "No findings" is a valid result.
 
