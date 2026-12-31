@@ -1,11 +1,11 @@
-# muse-rust-beast-kit (v4 Full-Stack + pstack Beast Edition)
+# ohmymuse (v4 Full-Stack + pstack Beast Edition)
 
 Production-ready, restart-proof **Brain 2 (Meta Muse Spark 1.3 VM)** Full-Stack & Rust coding kit engineered to pair with **Brain 1 (Gemini / Claude Opus running `muse-forge`)**.
 
 ## Quickstart (Meta Muse VM — 1 Command)
 
 ```bash
-gh repo clone almazid-shisir/muse-rust-beast-kit ~/workspace/muse-rust-beast-kit   && cd ~/workspace/muse-rust-beast-kit   && ./scripts/bootstrap.sh
+gh repo clone almazid-shisir/ohmymuse ~/workspace/ohmymuse   && cd ~/workspace/ohmymuse   && ./scripts/bootstrap.sh
 ```
 
 After any container restart (15-second rehydration):
