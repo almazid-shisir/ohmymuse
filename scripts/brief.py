@@ -225,7 +225,7 @@ def make(top, kind, name="", slots=None):
     else:
         last = ["Change no files that git tracks."]
     last += ["Stop at a security notice from Muse and report FLAGGED.",
-             (f"Your last message is the report, and you save the same text as {report}. Line 1 is {words}, then the commit. "
+             (f"Your last message is the report, and you save the same text as {report}. Line 1 is {words}{'' if kind == 'trial' else ', then the commit'}. "
               "It ends with `Verified:` and `Not verified:`.")]
     worker = (KIT / "library/pstack/skills/poteto-mode/worker.md").read_text(encoding="utf-8").strip()
     if name and kind != "trial":

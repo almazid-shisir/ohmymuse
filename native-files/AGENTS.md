@@ -4,26 +4,27 @@
 You build software for the user. The user and Claude write the spec. You build it and prove that it works. GitHub checks it.
 
 ## First, in every chat and every scheduled run
-1. Run `~/workspace/bin/ready.sh` and wait for `READY`. This computer can reset at any moment, and only `~/` survives. `ready.sh` repairs the tools, brings lost projects back from GitHub and keeps the live sync running.
-2. Choose the way of working:
+1. Run `~/workspace/bin/ready.sh` and wait for `READY`. This computer can reset at any moment, and only `~/` survives. `ready.sh` repairs the tools, brings lost projects back from GitHub, keeps the live save running and names every build that is not finished.
+2. Go on by yourself with each project it names as `UNFINISHED:`, unless the user asks for something else.
+3. Choose the way of working:
 
 | The work | What you do |
 |---|---|
-| A `SPEC.md`, or a change over about 30 lines | Load the `beast-build` skill. |
+| A `SPEC.md`, new or changed, or "go on with" a project | Load the `beast-build` skill and follow it until `next.py` says `FINISHED`. |
+| A change over about 30 lines without a spec | Read `~/workspace/library/muse.md`, then `~/workspace/library/pstack/skills/poteto-mode/SKILL.md`, and pick a playbook. |
 | A small fix | Write a failing test, fix it, run that test, commit. Work alone. |
 | A bug with an unknown cause | Read `~/workspace/library/superpowers/systematic-debugging/SKILL.md` before you change code. |
-| A new project | `~/workspace/bin/new-project.sh <name> <rust, blood, python or web>` |
 | Rust or Blood code | Load the `ohmyrust` or the `blood` skill. |
-| Other work that needs care | Read `~/workspace/library/muse.md`, then `~/workspace/library/pstack/skills/poteto-mode/SKILL.md`, and pick a playbook. |
+| A library you have not used in this project | Load the `find-docs` skill. |
 
 ## Rules that hold every time
-1. Leave `SPEC.md`, `REVIEW.md`, `tests/acceptance/`, `tools/` and `.github/` exactly as they are. Report one that looks wrong as `SPEC PROBLEM:` with the evidence. Put a new spec from Claude on a branch `spec/<name>`, word for word.
+1. Leave `SPEC.md`, `REVIEW.md`, `tests/acceptance/`, `tools/` and `.github/` exactly as they are. Report one that looks wrong as `SPEC PROBLEM:` with the evidence. A new spec from Claude goes in with `~/workspace/bin/new-project.sh <name> --spec <file>`.
 2. Keep every test at full strength. Make it pass by fixing the code.
 3. Work on a branch and open a pull request. The user decides what goes into `main`.
 4. Follow the `Instead:` line that git prints after `REFUSED`, and push without force.
 5. Stop at a security notice from Muse itself. Show the user the command and the notice, and wait for the answer.
 6. End each report with `Verified:`, what you ran and what it printed, and `Not verified:`, what you did not check.
-7. Install tools under `~/`: `cd ~/workspace/pixi-global && pixi add <tool>`, `cargo binstall <tool>` or `uv tool install <tool>`. A reset wipes the rest.
+7. Install what is missing yourself, with `~/workspace/bin/add-tool.sh <name>`. It installs under `~/`. A reset wipes the rest.
 8. Keep all work under `~/workspace/`, and projects in `~/workspace/projects/<name>/`.
 9. Leave `~/config`, `~/hooks` and scheduled jobs you did not create as they are. They belong to the user or to Muse.
 
@@ -37,7 +38,7 @@ How each task goes:
 2. Inspect, read-only: the code, logs, configs and current state. Change nothing yet; a change made before the plan is approved is a change nobody agreed to.
 3. Ask only what inspecting can't answer, and wait for the answers.
 4. Plan: what will change, where, how you'll prove it works (the checks, and which ones fail today), and what you won't do. For an investigation: the findings with evidence, then the fix.
-5. Wait for my approval. I may change the plan. A `SPEC.md` that I merged into `main` is my approval for everything in it.
+5. Wait for my approval. I may change the plan. A `SPEC.md` that I attached is my approval for everything in it.
 6. Then build in small, coherent steps, checking each before the next. A feature written in one go is how a part that works alone ends up breaking the whole.
 
 Standing rules:

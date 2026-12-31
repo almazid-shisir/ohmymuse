@@ -22,7 +22,7 @@ from spec import STACKS, alive, git
 WORK = brief.WORK
 DONE, START, BUSY, USER = 0, 10, 11, 12
 NEW = {"rust": "cargo init --lib --name trial .", "python": "uv init --bare --name trial .", "web": "bun init -y .", "blood": "blood new . --name trial"}
-PROOF = {"rust": "cargo check -q && cargo tree --depth 1 --prefix none | tail -n +2 | tr '\\n' ' '", "blood": "blood check", "python": "uv pip list -q --format freeze 2>/dev/null | tr '\\n' ' '",
+PROOF = {"rust": "{ cargo check -q 2>/dev/null || cargo check; } && cargo tree --depth 1 --prefix none | tail -n +2 | tr '\\n' ' '", "blood": "blood check", "python": "uv pip list -q --format freeze 2>/dev/null | tr '\\n' ' '",
          "web": "bun pm ls | tail -n +2 | tr '\\n' ' '"}
 
 
@@ -98,7 +98,7 @@ def try_needs(top):
         proof = n.proof if n.proof.lower() not in specs.NOTHING else PROOF.get(n.place, "")
         if worked and proof:
             worked, seen = shell(proof, cwd, log)
-        results.put(need_key(n), worked, seen or "installed", log)
+        results.put(need_key(n), worked, seen or ("installed" if worked else f"no answer to `{proof}`"), log)
 
 
 def needs(b, results):

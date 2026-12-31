@@ -25,7 +25,7 @@ for t in "${want[@]}"; do
     pixi)
       dir="$HOME/workspace/pixi-global"
       if [ "$again" = 1 ] && grep -qE "^\"?${name%%[<>=]*}\"? *=" "$dir/pixi.toml"; then continue; fi
-      (cd "$dir" && pixi add -q "$name") ;;
+      (cd "$dir" && pixi add -q "$name" && pixi install -q -e default) ;;
     npm)
       rest="${name:1}"; dir="$HOME/workspace/node-tools"   # the name without its version: @scope/tool@1.2 -> @scope/tool
       if [ "$again" = 1 ] && [ -d "$dir/node_modules/${name:0:1}${rest%%@*}" ]; then continue; fi

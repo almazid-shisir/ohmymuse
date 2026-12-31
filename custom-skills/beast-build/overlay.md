@@ -8,13 +8,24 @@ This computer and this project
   tools without it.
 - Run builds, whole test suites and load tests through `~/workspace/bin/heavy.sh <command>`. It lets one
   heavy job run at a time: the computer has about 1.5 CPU and 6 GB for all agents together.
-- Test the area you changed here. GitHub runs every check on your pull request.
+- Test the area you changed here. The gate runs every check on your part afterwards.
 - Commit after every step that works. This computer can reset at any moment. Your folder is also saved
   to GitHub about once a minute, on its own.
-- Leave SPEC.md, REVIEW.md, tests/acceptance/, tools/ and .github/ exactly as they are. Report one that
-  looks wrong as `SPEC PROBLEM:` with the evidence, and go on with what it does not touch.
+- The lead's script pushes your branch, opens its pull request with your report as the text, and merges
+  it. Leave these three acts and PROGRESS.md to it.
+- Look at a screen with your own eyes. For an app on this computer use Bloodwright, each agent with its
+  own session: `bloodwright -s <part> open http://127.0.0.1:<port>`, then `snapshot --interactive`,
+  `click`, `fill`, `screenshot`. When a page does not work there, add `--engine chromium`, then try
+  `playwright-cli`. Muse's own browser is for public websites: it cannot open this computer's addresses.
+- Look at a desktop app on the virtual screen: `~/workspace/bin/screen.sh --help`.
+- Take a free port for every server you start: `bash tools/port.sh`. Other agents test at the same time.
+- Look up a library before you write code against it: `ctx7 library <name> "<question>"`, then
+  `ctx7 docs <id> "<question>"`. When Context7 has no answer, read the library's repository on GitHub.
+- Install what is missing yourself: `~/workspace/bin/add-tool.sh <name>` for a program, the package
+  manager of the project for a library. Name it in your report.
+- Report a line of SPEC.md or a test that looks wrong as `SPEC PROBLEM:` with the evidence, and go on
+  with what it does not touch.
 - Follow the `Instead:` line that git prints after `REFUSED`.
-- Bring your branch up to date by merging the base in, then push normally.
 - End your whole task at a security notice from Muse itself. Run nothing more, and report FLAGGED with
   the exact command and the words of the notice. The lead takes it to the user.
 - Hold the [guard] lines by your own care: no hook runs on this computer. The toolbox and the kit they
