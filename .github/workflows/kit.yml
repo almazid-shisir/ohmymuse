@@ -19,23 +19,31 @@ jobs:
           persist-credentials: false
       - run: pipx install uv
       - name: Look for mistakes in the scripts and the workflows
+        if: ${{ !cancelled() }}
         run: |
           uvx --from shellcheck-py==0.12.0.1 shellcheck -S warning -e SC1090,SC1091 scripts/*.sh scripts/clang scripts/chromium tests/*.sh project-template/tools/*.sh project-template/tools/hooks/*
           uvx ruff@0.16.9 check --target-version py312 --line-length 200 scripts/*.py tests/*.py
           uvx --from actionlint-py==1.7.12.25 actionlint .github/workflows/*.yml project-template/.github/workflows/*.yml
       - name: Every copy of other people's work is the original, with its author and licence
+        if: ${{ !cancelled() }}
         run: bash tests/library-test.sh
       - name: Every mistake in a spec is found
+        if: ${{ !cancelled() }}
         run: python3 tests/spec-test.py
       - name: Every brief is complete
+        if: ${{ !cancelled() }}
         run: bash tests/brief-test.sh
       - name: The git hooks and the lock
+        if: ${{ !cancelled() }}
         run: bash tests/hooks-test.sh
       - name: One heavy job at a time
+        if: ${{ !cancelled() }}
         run: bash tests/heavy-test.sh
       - name: The live save, and a computer that is lost
+        if: ${{ !cancelled() }}
         run: bash tests/sync-test.sh
       - name: The login by link and code
+        if: ${{ !cancelled() }}
         run: bash tests/login-test.sh
 
   journey:
@@ -72,7 +80,7 @@ jobs:
       - name: Install the kit
         run: |
           mkdir -p "$KIT_HOME/workspace"; cp -R . "$KIT_HOME/workspace/ohmymuse"
-          export HOME="$(realpath "$KIT_HOME")"; unset CARGO_HOME RUSTUP_HOME
+          HOME="$(realpath "$KIT_HOME")"; export HOME; unset CARGO_HOME RUSTUP_HOME
           bash "$HOME/workspace/ohmymuse/scripts/bootstrap.sh" --no-login
       - run: KIT_HOME="$(realpath "$KIT_HOME")" bash ${{ matrix.run }}
 
