@@ -49,8 +49,6 @@ So the order is now:
    job is split before it's moved to a bigger tier.
 8. **Three strikes, then a human.** The same check failing three rounds in a row means stop and report.
    Never rerun until green.
-9. **Secrets never travel in text,** nor anything derived from them (length, prefix, mask). They go
-   through the environment of the one command that needs them.
 10. **The owner's machine is not a test bench.** Their files, settings, screen and programs stay
     untouched unless they agreed to one check. Untrusted code runs only in CI or a VM.
 11. **A refusal is an answer.** When a tool, a hook or a permission system blocks an action, doing it

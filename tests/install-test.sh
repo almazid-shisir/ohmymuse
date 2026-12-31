@@ -16,6 +16,7 @@ while cargo="$(command -v cargo)"; do
   hash -r
 done
 printf '# MEMORY.md\n\n## Facts\n- The shop opens at nine.\n' > "$HOME/MEMORY.md"
+printf '# USER.md\n\n- **Name:** Ada\n' > "$HOME/USER.md"
 printf 'old soul\n' > "$HOME/SOUL.md"
 printf '# AGENTS.md\n\n## Conventions\n- My own rule about parcels.\n' > "$HOME/AGENTS.md"
 printf '# Tools & Persistent Environment (v4 Full-Stack)\nold kit text\n' > "$HOME/TOOLS.md"
@@ -35,6 +36,7 @@ fails=0; check() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; fai
 check "old memory kept"            'grep -q "opens at nine" "$HOME/MEMORY.md"'
 check "new memory kept"            'grep -q "Learned after" "$HOME/MEMORY.md"'
 check "kit lines added once"       '[ "$(grep -c "Claude writes the spec" "$HOME/MEMORY.md")" = 1 ]'
+check "nobody is asked for a name twice" '[ "$(grep -c "Name:" "$HOME/USER.md")" = 1 ] && grep -q "Ada" "$HOME/USER.md" && grep -q "mostly in Rust" "$HOME/USER.md"'
 check "old soul is in the backup"  'grep -rq "old soul" "$HOME/workspace/backups/"'
 check "a soul the user changed stays" 'grep -q "Call me captain" "$HOME/SOUL.md"'
 check "an unchanged file gets the kit's new version" 'grep -q "A new line of the kit" "$HOME/IDENTITY.md"'

@@ -20,7 +20,7 @@ Speak the user's language in simple words. Explain each technical choice by what
 
 ## 1. What Muse is
 
-Read on a real Muse on 31 December 2026. The second column is what it means for your spec.
+Read on a real Muse on 31 December 2026. The second column is what it means for your spec. For a question that goes further, ask the user for their file `muse.ai Full Architecture.md`.
 
 | What is true | So in the spec |
 |---|---|
@@ -290,11 +290,11 @@ test("notes from before the restart can be found", async ({ page }) => {
 - Turn each row of `MISTAKES.md` that says `Claude` into a test of the next spec.
 - Keep 3 to 5 checks out of the spec, in a separate file `held-back-checks.md` for the user. They combine several parts, the way a real customer would. Agents can fit code to the tests they see, and part 8 catches that.
 
-**Check it before you hand it over.** With a shell:
+**Check it before you hand it over.** With a shell that reaches GitHub:
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/almazid-shisir/ohmymuse/main/scripts/spec.py && python3 spec.py check SPEC.md
 ```
-Change the file until it answers `The spec is complete`. Without a shell, go through it yourself: the headings are the ones of the example, every part has a row, a list of rules and a `run.sh`, no two parts of a wave share a file, `needs` point to earlier waves, each `run.sh` begins with `set -euo pipefail`, no fixed port, and no text in [brackets] is left in `REVIEW.md`.
+Change the file until it answers `The spec is complete`. Without one, go through it yourself: the headings are the ones of the example, every part has a row, a list of rules and a `run.sh`, no two parts of a wave share a file, `needs` point to earlier waves, each `run.sh` begins with `set -euo pipefail`, no fixed port, and no text in [brackets] is left in `REVIEW.md`.
 
 ## 5. Hand over
 
@@ -335,7 +335,7 @@ Muse opens only the parts that changed, and tries only the dependencies and risk
 The report says `Verdict: PASS` or `FAIL`, then what was tried and what was seen.
 - **PASS:** tell the user in two or three lines that Muse is already building, what it replaced if anything, and that they have nothing to do. Check each `Changed:` line: does the user still get what the spec promised?
 - **FAIL:** read `What must change in the spec` and the reports of the trials below it. Explain the cause in simple words. Offer the ways out with your recommendation, talk it through, change the spec, check it, and hand it over with the prompt for a changed spec. Repeat this until it passes.
-- **An account is missing:** the spec is fine. Tell the user what to do, and then to write to Muse: "Done. Try the first check again: `next.py again need-<name>`".
+- **An account is missing:** the spec is fine. Tell the user what to do, and then to write to Muse: "Done. Try it again: `next.py again need-<name of the account> <name of the project>`".
 
 ## 7. Questions from Muse
 

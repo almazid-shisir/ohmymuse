@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: pipx install uv
+      - run: pipx install uv && npm install --global bun
       - run: python3 tests/journey-test.py
 
   judge:

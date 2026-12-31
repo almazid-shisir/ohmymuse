@@ -125,19 +125,23 @@ class GitHub:
     def __init__(self, top):
         url = git(top, "remote", "get-url", "origin", check=False)
         self.top = top
-        self.owner, name = re.split(r"[/:]", url.removesuffix(".git"))[-2:]
-        self.repo = f"{self.owner}/{name}"
+        self.repo = "/".join(re.split(r"[/:]", url.removesuffix(".git"))[-2:])
+        self.pulls = self.recent = None   # each list is asked for once per look, because GitHub allows 5,000 questions an hour
 
     def pull(self, branch, base):
-        found = gh(f"repos/{self.repo}/pulls?state=open&head={self.owner}:{branch}&base={base}") or []
-        return found[0] if found else None
+        if self.pulls is None:
+            self.pulls = gh(f"repos/{self.repo}/pulls?state=open&per_page=100") or []
+        return next((p for p in self.pulls if (p["head"]["ref"], p["base"]["ref"]) == (branch, base)), None)
 
     def open(self, branch, base, title, body):
-        return gh(f"repos/{self.repo}/pulls", "-f", f"title={title[:200]}", "-f", f"head={branch}", "-f", f"base={base}", "-f", f"body={body[:60000]}")
+        made = gh(f"repos/{self.repo}/pulls", "-f", f"title={title[:200]}", "-f", f"head={branch}", "-f", f"base={base}", "-f", f"body={body[:60000]}")
+        self.pulls = [*(self.pulls or []), *([made] if made else [])]
+        return made
 
     def runs(self, sha):
-        found = (gh(f"repos/{self.repo}/actions/runs?head_sha={sha}&per_page=20") or {}).get("workflow_runs", [])
-        return [r for r in found if r["name"] == "Gate" and r["conclusion"] != "cancelled"]
+        if self.recent is None:
+            self.recent = (gh(f"repos/{self.repo}/actions/runs?event=pull_request&per_page=100") or {}).get("workflow_runs", [])
+        return [r for r in self.recent if r["head_sha"] == sha and r["name"] == "Gate" and r["conclusion"] != "cancelled"]
 
     def verdict(self, sha, context, asked):
         """(green, red, waiting or dead, link). Dead means GitHub does not run the checks, as when the free minutes are used up."""
@@ -390,6 +394,8 @@ class Build:
             return Step("github", link or "the check has not started yet")
         if not self.act:
             return Step("ready", "every check is green")
+        if self.hub and not pull:
+            return Step("github", "GitHub has not taken its pull request yet")
         if not self.current(part.id):   # others were merged since. Test it together with them first, one part at a time.
             if self.updating:
                 return Step("github", "in line for the merge")

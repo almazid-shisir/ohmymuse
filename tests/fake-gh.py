@@ -142,7 +142,7 @@ def answer(method, path, data):
         save(db)
         return {}
     if rest == "actions/runs":
-        return {"workflow_runs": [r for r in reversed(db["runs"]) if r["head_sha"] == ask["head_sha"]]}
+        return {"workflow_runs": [r for r in reversed(db["runs"]) if r["repo"] == name and ask.get("head_sha") in (None, r["head_sha"])]}
     if found := re.fullmatch(r"actions/runs/(\d+)/jobs", rest):
         run = db["runs"][int(found[1]) - 1]
         return {"jobs": [{"id": run["id"], "name": run["job"], "conclusion": run["conclusion"], "steps": run["steps"]}]}

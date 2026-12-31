@@ -16,6 +16,8 @@ You build software for the user. The user and Claude write the spec. You build i
 | A bug with an unknown cause | Read `~/workspace/library/superpowers/systematic-debugging/SKILL.md` before you change code. |
 | Rust or Blood code | Load the `ohmyrust` or the `blood` skill. |
 | A library you have not used in this project | Load the `find-docs` skill. |
+| Work that is not code: texts, design, translation | Read `~/workspace/library/ai-rulebook/beyond-code.md`. |
+| The user says "progress check", "away mode", "self-audit", "polish rounds" or "change only this" | Do what `~/workspace/library/ai-rulebook/rules/session-controls.md` says under that name. |
 
 ## Rules that hold every time
 1. Leave `SPEC.md`, `REVIEW.md`, `tests/acceptance/`, `tools/` and `.github/` exactly as they are. Report one that looks wrong as `SPEC PROBLEM:` with the evidence. A new spec from Claude goes in with `~/workspace/bin/new-project.sh <name> --spec <file>`.

@@ -36,24 +36,8 @@ if [ "$github" = 1 ]; then
   fi
   repo="$me/$name"
 fi
-taken() { [ -n "$(git ls-remote --heads "${SYNC_HOST:-https://github.com}/$repo" 2>/dev/null)" ]; }
-if [ ! -e "$dir" ] && [ -n "$repo" ] && taken; then
-  [[ "$(gh api "repos/$repo" --jq '.topics | join(" ")')" == *ohmymuse* ]] || stop "you already have another project $repo on GitHub. Choose another name"
-  "$bin/sync.sh" restore "$repo"
-fi
-if [ -e "$dir" ]; then
-  [ -z "$spec" ] || "$bin/spec.py" save "$spec" "$name"
-  [ -z "$repo" ] || "$bin/sync.sh" start
-  echo "The project is in $dir"; exit 0
-fi
-
-tpl="$w/project-template"; new="$w/projects/.new-$name"
-mkdir -p "$w/projects"; rm -rf "$new"; trap 'rm -rf "$new"' EXIT
-git init -q -b main "$new"; cd "$new"
-cp -R "$tpl/.github" "$tpl/tools" "$tpl/PROGRESS.md" "$tpl/MISTAKES.md" .
-cp "$tpl/gitignore" .gitignore; cp "$tpl/gitattributes" .gitattributes
-for s in "${stacks[@]}"; do
-  case "$s" in
+add_language() { # an empty project that passes its own checks, in a folder with the name of the language
+  case "$1" in
     rust)   # ohmyrust makes the workspace. Each part of a spec gets its own crate in rust/crates/.
       ohmyrust new workspace "$name" >/dev/null; mv "$name" rust
       sed -i 's#^members = .*#members = ["crates/*"]#' rust/Cargo.toml
@@ -68,13 +52,45 @@ for s in "${stacks[@]}"; do
     python) cp -R "$tpl/stacks/python" python; (cd python && uv lock -q) ;;
     web)    cp -R "$tpl/stacks/web" web; (cd web && bun add --silent --dev typescript @types/bun) ;;
   esac
-done
+}
+follow_spec() { # a new spec can name other languages than the project has
+  local s start did=""; cd "$dir"
+  [[ "$(git branch --show-current)" == build/* ]] || return 0
+  start="$(git rev-list --max-parents=0 HEAD | tail -1)"
+  for s in rust blood python web; do
+    if [[ " ${stacks[*]} " == *" $s "* ]]; then [ -e "$s" ] || { add_language "$s"; git add -A -- "$s"; did+=" with $s"; }
+    elif [ -d "$s" ] && git diff --quiet "$start" HEAD -- "$s"; then git rm -rq -- "$s"; rm -rf "$s"; did+=" without $s"; fi   # nobody has used it yet
+  done
+  [ -n "$did" ] || return 0
+  git commit -qm "chore: the spec wants the project$did"; echo "The project goes on$did"
+  [ -z "$repo" ] || git push -q origin HEAD
+}
+tpl="$w/project-template"
+taken() { [ -n "$(git ls-remote --heads "${SYNC_HOST:-https://github.com}/$repo" 2>/dev/null)" ]; }
+if [ ! -e "$dir" ] && [ -n "$repo" ] && taken; then
+  [[ "$(gh api "repos/$repo" --jq '.topics | join(" ")')" == *ohmymuse* ]] || stop "you already have another project $repo on GitHub. Choose another name"
+  "$bin/sync.sh" restore "$repo"
+fi
+if [ -e "$dir" ]; then
+  [ -z "$spec" ] || { "$bin/spec.py" save "$spec" "$name"; follow_spec; }
+  [ -z "$repo" ] || "$bin/sync.sh" start
+  echo "The project is in $dir"; exit 0
+fi
+
+new="$w/projects/.new-$name"
+mkdir -p "$w/projects"; rm -rf "$new"; trap 'rm -rf "$new"' EXIT
+git init -q -b main "$new"; cd "$new"
+cp -R "$tpl/.github" "$tpl/tools" "$tpl/PROGRESS.md" "$tpl/MISTAKES.md" .
+cp "$tpl/gitignore" .gitignore; cp "$tpl/gitattributes" .gitattributes
+for s in "${stacks[@]}"; do add_language "$s"; done
 number() { "$1" --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | sed -n 1p || true; }
 for t in ohmyrust playwright blood; do   # GitHub installs the versions that this computer has
   v="$(number "$t")"; [ -z "$v" ] || sed -i "s/^$t=.*/$t=$v/" tools/versions
 done
 if [ -n "$spec" ]; then python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import pathlib, spec; spec.write(spec.read(open(sys.argv[2], encoding="utf-8").read()), pathlib.Path("."))' "$bin" "$spec"
 else sed "s/<name of the product>/$name/" "$tpl/SPEC.md" > SPEC.md; cp "$tpl/REVIEW.md" .; fi
+page="https://github.com/$repo/blob/muse/muse.md"
+[ -z "$repo" ] || printf '# %s\n\nMuse is building this from [SPEC.md](SPEC.md). Where the build stands, renewed about once a minute: [muse.md](%s)\n' "$name" "$page" > README.md
 git config user.name >/dev/null || git config user.name "Muse"
 git config user.email >/dev/null || git config user.email "muse@ohmymuse.invalid"
 git add -A; git commit -q -m "chore: start $name"
@@ -91,6 +107,6 @@ if [ -n "$repo" ]; then
   git push -q -u origin main            # alone and first, so that GitHub makes it the default branch: judge.yml runs from there
   git push -q -u origin "build/$name"
   "$bin/sync.sh" add "$name"; "$bin/sync.sh" start
-  echo "Private repository: https://github.com/$repo"
+  echo "Private repository: https://github.com/$repo"; echo "Where the build stands: $page"
 fi
 echo "The project is in $dir, on the branch build/$name"

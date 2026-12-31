@@ -121,7 +121,8 @@ def github(b, results):
     """GitHub runs the checks of the empty project once, through a pull request that is closed again. None while it does."""
     if not b.hub:
         return {"ok": True, "seen": "not used. Every check runs on this computer"}
-    if old := results.get("github"):
+    key = "-".join(["github", *b.spec.stacks])   # another language makes it another project for GitHub
+    if old := results.get(key):
         return old
     branch = "check/first"
     head = git(b.top, "rev-parse", "-q", "--verify", f"refs/heads/{branch}", check=False)
@@ -143,11 +144,11 @@ def github(b, results):
     if word == "red":
         log = results.folder / "github.log"
         log.write_text(b.hub.log(head), encoding="utf-8")
-        result = results.put("github", False, f"the empty project is red on GitHub: {link}", log)
+        result = results.put(key, False, f"the empty project is red on GitHub: {link}", log)
     elif word == "dead":
-        result = results.put("github", True, "GitHub does not run checks now, most likely because the free minutes of this month are used up. Every check runs on this computer until it does")
+        result = results.put(key, True, "GitHub does not run checks now, most likely because the free minutes of this month are used up. Every check runs on this computer until it does")
     else:
-        result = results.put("github", True, f"the empty project is green: {link}")
+        result = results.put(key, True, f"the empty project is green: {link}")
     if pull:
         subprocess.run(["gh", "api", f"repos/{b.hub.repo}/pulls/{pull['number']}", "-X", "PATCH", "-f", "state=closed"], capture_output=True, check=False)
     git(b.top, "push", "-q", "origin", "--delete", branch, check=False)

@@ -230,7 +230,7 @@ else
     if [ ! -e "$HOME/$f" ]; then cp "$kit/native-files/$f" "$HOME/$f"
     elif ! grep -q "ohmymuse" "$HOME/$f"; then
       mkdir -p "$backup"; cp -a "$HOME/$f" "$backup/$f"
-      { echo; sed '1,/^$/d' "$kit/native-files/$f"; } >> "$HOME/$f"; note "$f: kept yours, added the kit's lines at the end"
+      { echo; sed -n '/^## /,$p' "$kit/native-files/$f"; } >> "$HOME/$f"; note "$f: kept yours, added the kit's lines at the end"
     fi
   done
 fi

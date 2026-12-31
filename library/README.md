@@ -33,7 +33,7 @@ These skills are in `custom-skills/`. Only the small `skill.yaml` beside each on
 
 ## What was changed
 
-- **AI Rulebook:** the "Secrets" section in `agents/common.md`, and the `security-reviewer` role with its row in `agents/README.md` and its line in `beyond-code.md`, were taken out. The owner of this kit wants no security rules on top of the agent's own.
+- **AI Rulebook:** the "Secrets" section in `agents/common.md`, principle 9 in `principles.md`, and the `security-reviewer` role with its row in `agents/README.md` and its line in `beyond-code.md`, were taken out. The owner of this kit wants no security rules on top of the agent's own.
 - Nothing else in this folder. How these files are read on Muse is in [muse.md](muse.md), which is ours.
 
 These files of the kit are other people's text with small changes:

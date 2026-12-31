@@ -52,7 +52,7 @@ pick library/ralph snarktank/ralph 6c53cb0b831ebe8739c6a003e22af14902d8b0b5 prom
 book="$out/library/ai-rulebook"
 sed -i '/^Secrets$/,/^$/d' "$book/agents/common.md"
 sed -i '/roles\/security-reviewer\.md/d' "$book/agents/README.md"
-
+perl -0pi -e 's/^9\. \*\*Secrets never.*?(?=^10\. )//ms' "$book/principles.md"
 perl -0pi -e 's/ \[Security reviewer\]\(agents\/roles\/security-reviewer\.md\)\n  fits any outside contribution: [^\n]*\n/\n/' "$book/beyond-code.md"
 
 # Skills for one kind of work. skill.yaml is ours: Muse needs it to know when to load the skill.

@@ -36,7 +36,7 @@ Repeat this until `next.py` prints `FINISHED`:
 - **`SPEC PROBLEM:`** Check it against `SPEC.md`. When it is real, send it to the user for Claude with the evidence, and keep building what it does not touch.
 - **Something is missing:** find it yourself. Look it up with `ctx7` (the `find-docs` skill), then in its repository on GitHub. Install it with `~/workspace/bin/add-tool.sh`, or add the library in the part that uses it. When it does not work, take one that gives the user the same result and write down why.
 - **A part that Muse's safety check stopped** waits for the user. After their yes, do what the notice asks for in this chat, then run `~/workspace/bin/next.py again <part> "<what they said>"`.
-- **What can be undone, you decide.** Write the reason into the pull request or `PROGRESS.md`.
+- **What can be undone, you decide.** Write the reason into the pull request or `PROGRESS.md`. When no rule covers it, decide by `~/workspace/library/ai-rulebook/principles.md`.
 
 ## 4. What the user hears
 - After the first check: whether it passed, in a few lines, with the file that `next.py` names. When it failed, that file goes to Claude, and you wait for a new `SPEC.md`.
