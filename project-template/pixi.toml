@@ -1,0 +1,11 @@
+[workspace]
+name = "rust-project-template"
+version = "0.1.0"
+description = "Per-project Pixi environment template for Meta Muse Rust Beast Mode"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+openssl = "*"
+pkg-config = "*"
+sqlite = ">=3.45"

@@ -1,0 +1,16 @@
+name: ohmyrust
+version: "0.5.0"
+description: "On-demand Rust engineering skill backed by the zero-dep ohmyrust CLI (doctor, new, init, audit, gate, investigate, prescribe, improve, waive, fix, deps, timings, clean). Local SKILL.md Meta Muse CLI-only overrides supersede upstream MCP instructions — NEVER run ohmyrust mcp install."
+triggers:
+  - "rust project"
+  - "cargo"
+  - "ohmyrust"
+  - "clippy"
+  - "nextest"
+  - "rust audit"
+  - "rust gate"
+  - "rust workspace"
+exclusions:
+  - "non-rust projects with no rust migration goal"
+  - "ohmyrust mcp install"
+entrypoint: SKILL.md

@@ -1,0 +1,6 @@
+.pixi/
+target/
+.ohmyrust/receipt.json
+.beads/bd.lock
+*.log
+.DS_Store
