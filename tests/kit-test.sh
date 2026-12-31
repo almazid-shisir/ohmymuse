@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
 # Proves the judge. Makes a small project and then tries to cheat it.
 # Usage: tests/kit-test.sh [python|rust|web|blood]     python runs every cheat, the others what is special to them.
-# The tools of the language must be here. Run several at the same time: each has its own home folder.
+# Needs a computer with the kit. When the kit is in another home folder, KIT_HOME names it: then the project is made
+# there, and the gate runs here, with only what tools/setup.sh installs on GitHub. Several can run at the same time.
 set -uo pipefail
 kit="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; stack="${1:-python}"
 export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME/.cache/uv}"
-box="$(mktemp -d)"; trap 'rm -rf "$box"' EXIT
+box="$(mktemp -d)"; trap 'rm -rf "$box"' EXIT; own="$HOME"
 export HOME="$box" GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 mkdir -p "$box/workspace"; cp -R "$kit/project-template" "$box/workspace/"
 fails=0
-bash "$kit/scripts/new-project.sh" demo "$stack" --local >/dev/null || { echo "FAIL  new project with $stack"; exit 1; }
+bash "$kit/tests/make.sh" demo "$stack" --local >/dev/null || { echo "FAIL  new project with $stack"; exit 1; }
 cd "$box/workspace/projects/demo" || exit 1
+if [ -n "${KIT_HOME:-}" ]; then
+  HOME="$own" GITHUB_PATH="$box/path" bash tools/setup.sh > "$box/setup.log" 2>&1 || { echo "FAIL  tools/setup.sh"; tail -20 "$box/setup.log"; exit 1; }
+  while read -r d; do PATH="$d:$PATH"; done < "$box/path"; export PATH
+  git diff --quiet || { echo "FAIL  tools/setup.sh changed the project"; git diff --stat; exit 1; }
+fi
 git config core.hooksPath /dev/null   # this file tests GitHub's side. hooks-test.sh tests the hooks.
 
 # try <GREEN|RED> <expected text> <name> <base> <branch> <commands>
@@ -90,11 +96,11 @@ rm loose
 # A part whose test says "no browser here" (77): not tested on Muse, red on GitHub, which has one.
 git switch -q main; git branch -qD build/x; echo 'exit 77' >> tests/acceptance/02-greet/run.sh; git commit -qam "a screen test"
 git switch -qc build/x; echo '- [x] 01-base' >> PROGRESS.md; git commit -qam p
-try GREEN "NOT TESTED HERE"    "no browser on this computer"       $B $b 'build_part'
+GITHUB_ACTIONS="" try GREEN "NOT TESTED HERE" "no browser on this computer" $B $b 'build_part'
 GITHUB_ACTIONS=true try RED "acceptance test failed: 02-greet" "no browser on GitHub" $B $b 'build_part'
 
 # Known gap: a test kept in name only. The acceptance tests and Claude's review have to catch this.
-try GREEN "GREEN"              "KNOWN GAP: assert True"            $B $b 'build_part; sed -i "s/    assert .*/    assert greet/" python/tests/test_greet.py'
+GITHUB_ACTIONS="" try GREEN "GREEN" "KNOWN GAP: assert True"       $B $b 'build_part; sed -i "s/    assert .*/    assert greet/" python/tests/test_greet.py'
 
 # judge.sh, the part that main runs. A stand-in for gh prints what would be reported.
 mkdir "$box/bin"; printf '#!/bin/bash\ncase "$2" in */jobs) echo "$JOB" ;; esac\n' > "$box/bin/gh"; chmod +x "$box/bin/gh"

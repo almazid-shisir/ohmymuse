@@ -3,7 +3,7 @@
 # The environment comes first, all of it under $HOME, because a reset wipes everything else.
 #   --repair             put back only what is missing, and keep every file that is there
 #   --update             move every tool to its newest version. A version that does not run is not kept.
-#   --tested-versions    install the versions this kit was tested with, instead of the newest
+#   --tested-versions    move every tool to the version this kit was tested with, instead of the newest
 #   --no-login           do not start the logins of GitHub and Context7
 #   --skip-native-files  leave ~/AGENTS.md and the other files of Muse alone
 #   --light              without Blood, Context7 and the browsers
@@ -15,7 +15,7 @@ w="$HOME/workspace"; state="$w/.ohmymuse"
 repair=0; update=0; tested=0; login=1; native=1; light=0
 for arg in "$@"; do
   case "$arg" in
-    --repair) repair=1 ;; --update) update=1 ;; --tested-versions) tested=1 ;;
+    --repair) repair=1 ;; --update) update=1 ;; --tested-versions) tested=1; update=1 ;;
     --no-login) login=0 ;; --skip-native-files) native=0 ;; --light) light=1 ;;
     -h|--help) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "Unknown flag: $arg. See --help" >&2; exit 2 ;;
@@ -112,7 +112,7 @@ else
   if [ "$tested" = 0 ] && rm -f "$px/pixi.lock" && install_envs && tools_run; then note "newest versions"
   else
     # An update that does not work goes back to what was here. A first setup takes the tested versions.
-    if [ "$update" = 1 ] && [ -f "$old/pixi.lock" ]; then note "The newest versions do not work together. Going back to the versions that were here."
+    if [ "$update" = 1 ] && [ "$tested" = 0 ] && [ -f "$old/pixi.lock" ]; then note "The newest versions do not work together. Going back to the versions that were here."
     else old="$kit/pixi-global"; [ "$tested" = 1 ] || note "The newest versions do not work together. Installing the versions this kit was tested with."; fi
     cp "$old/pixi.toml" "$old/pixi.lock" "$px/"; rm -rf "$envs/default"; install_envs --locked
     tools_run || { echo "ERROR: the tools from Pixi do not run." >&2; exit 1; }
