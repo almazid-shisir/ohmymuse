@@ -85,6 +85,8 @@ def agent(brief):
     part, kind = re.fullmatch(r"(.+)-(\w+)-\d+", brief.stem).groups()
     times = seen[part, kind] = seen.get((part, kind), 0) + 1
     tree = P / ".worktrees" / part
+    if kind == "trial" and "Clocks" in text and "yes, look at the clock" not in text:
+        return report(brief, "FLAGGED\nMuse stopped `date` with a security notice")
     if kind == "trial":
         return report(brief, "VALIDATED: a command starts in 0.02 s\nChanged: nothing")
     head = git("rev-parse", "--short", "HEAD", cwd=tree)
@@ -162,6 +164,8 @@ def main():
     code, out = run(BIN / "new-project.sh", "greeter", "--spec", spec)
     ok("the same command again changes nothing", code == 0 and "already in main" in out, out)
 
+    code, out = run(sys.executable, BIN / "next.py", "--wake", "greeter")
+    ok("a project that nobody started wakes an agent", code == 10 and "greeter" in out, out)
     code, out, started = step()
     ok("the first check asks an agent about the risk", code == 10 and started == ["Risk 1, Speed"], out)
     code, out, started = until("the first check passed")
@@ -216,9 +220,16 @@ def main():
 
     # GitHub has no free minutes: the same gate runs here
     run("gh", "api", "-X", "PUT", f"repos/someone/greeter/pulls/{len(json.loads((BOX / 'hub/db.json').read_text())['pulls'])}/merge", "-f", "merge_method=merge")
-    spec.write_text(spec.read_text().replace("`Hello, Ada!`", "`Hello, Ada!` with a big H"))
+    spec.write_text(spec.read_text().replace("`Hello, Ada!`", "`Hello, Ada!` with a big H")
+                    .replace("\n## Parts\n", "| Clocks | Given two time zones, when Clocks are read, then are they the same? | `date` twice | the numbers match |\n\n## Parts\n", 1))
     run(BIN / "new-project.sh", "greeter", "--spec", spec)
     ENV["FAKE_MINUTES"] = "0"
+    code, out, started = step()
+    ok("a new risk in the spec is tried first, and only that one", started == ["Risk 2, Clocks"], out)
+    code, out, started = step()
+    ask = re.search(r"again <name>.*", out)
+    ok("a trial that Muse stopped waits for the user", code == 12 and "FOR THE USER" in out and bool(ask) and not started, out)
+    run(sys.executable, BIN / "next.py", "again", re.search(r"^- (risk-2-\w+)", out, re.MULTILINE)[1], "yes, look at the clock", "greeter")
     code, out, started = until("FINISHED")
     ok("without GitHub's minutes the gate runs here, and the build still ends", code == 0 and list((WORK / "briefs/greeter").rglob("goal-gate-*.log")), out)
 

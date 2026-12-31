@@ -88,7 +88,8 @@ if [ -n "$repo" ]; then
   fi
   gh api -X PUT "repos/$repo/topics" -f 'names[]=ohmymuse' >/dev/null
   git remote add origin "${SYNC_HOST:-https://github.com}/$repo"
-  git push -q -u origin main "build/$name"
+  git push -q -u origin main            # alone and first, so that GitHub makes it the default branch: judge.yml runs from there
+  git push -q -u origin "build/$name"
   "$bin/sync.sh" add "$name"; "$bin/sync.sh" start
   echo "Private repository: https://github.com/$repo"
 fi

@@ -463,9 +463,11 @@ def round_(top, act=True):
         b.sync_base()
         b.ticks = Build(top, act).ticks
     ids = [p.id for p in b.spec.parts]
+    if len(ids) < 2:
+        return USER, [], f"{b.name} has no spec yet. Claude writes it with the user. Then: ~/workspace/bin/new-project.sh {b.name} --spec <file>"
     if all(i in b.ticks for i in ids) and not b.count(f"main..{b.branch}"):
         return DONE, [], f"{b.name} is finished, and the user has merged it into main."
-    if not b.ticks:
+    if not all(i in b.ticks for i in ids):   # a new spec is checked again, but only the rows that are new
         code, starts, text = firstcheck.round_(b)
         if code != DONE:
             return code, starts, text
@@ -647,7 +649,7 @@ def main():
         b = Build(top, act=False)
         ids = [p.id for p in b.spec.parts]
         left = [i for i in ids if i not in b.ticks]
-        if b.branch.startswith("build/") and (left or b.count(f"main..{b.branch}")):
+        if len(ids) > 1 and b.branch.startswith("build/") and (left or b.count(f"main..{b.branch}")):
             print(f"UNFINISHED: {name}, {len(ids) - len(left)} of {len(ids)} parts are in. Go on with: ~/workspace/bin/next.py {name}")
         return 0
     if what not in ("", "--wait"):

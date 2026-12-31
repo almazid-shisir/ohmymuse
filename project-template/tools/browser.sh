@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs the Playwright tests of one part in a real browser. An acceptance test calls it after it started the app.
+# Runs the browser tests of one part. Its acceptance test calls this after it started the app.
 # Usage: tools/browser.sh tests/acceptance/<part> <address>        (runs every *.spec.ts in that folder)
-# Pictures and traces of a failure go to .evidence/, and GitHub keeps them with the run.
+# On Muse Bloodwright runs them first, because it is quick. What it does not pass, Playwright decides.
+# On GitHub Playwright runs them in Chrome. Pictures and traces of a failure go to .evidence/.
 # Exit 77: this computer has no browser. GitHub has one.
 set -euo pipefail
 [ "$#" = 2 ] || { echo "usage: tools/browser.sh tests/acceptance/<part> <address>" >&2; exit 2; }
@@ -9,9 +10,21 @@ top="$(git rev-parse --show-toplevel)"; specs="$(cd "$1" && pwd)"; part="$(basen
 browser="${BROWSER_PATH:-$(command -v google-chrome || command -v chromium || true)}"
 [ -n "$browser" ] || { echo "No browser on this computer. GitHub runs $part."; exit 77; }
 
-version="$(sed -n 's/^playwright=//p' "$top/tools/versions" 2>/dev/null || true)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-cp -R "$specs" "$work/specs"; cd "$work"
+cp -R "$specs" "$work/specs"; [ ! -d "$specs/../lib" ] || cp -R "$specs/../lib" "$work/lib"
+cd "$work"; echo '{"private":true,"type":"module"}' > package.json
+version="$(sed -n 's/^playwright=//p' "$top/tools/versions" 2>/dev/null || true)"
+here="$HOME/workspace/node-tools/node_modules"
+if [ -n "$version" ] && [ "$(jq -r .version "$here/@playwright/test/package.json" 2>/dev/null)" = "$version" ]; then ln -s "$here" node_modules
+else PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --silent --no-audit --no-fund "@playwright/test@${version:-latest}"; fi
+
+if [ -z "${GITHUB_ACTIONS:-}" ] && command -v bloodwright >/dev/null; then
+  printf 'export default { testDir: "specs", timeout: 30000, workers: 1, use: { baseURL: "%s" } };\n' "$2" > bloodwright.config.ts
+  if out="$(bloodwright test --config bloodwright.config.ts --executable-path "$browser" --no-sandbox 2>&1)"; then
+    echo "$out"; echo "Bloodwright passed $part. GitHub runs it in Chrome with Playwright."; exit 0
+  fi
+  echo "Bloodwright did not pass $part, so Playwright decides."
+fi
 cat > playwright.config.ts <<CONFIG
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
@@ -20,6 +33,4 @@ export default defineConfig({
          launchOptions: { executablePath: "$browser", args: ["--no-sandbox"] } },
 });
 CONFIG
-echo '{"private":true}' > package.json
-PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --silent --no-audit --no-fund "@playwright/test@${version:-latest}"
 npx --no-install playwright test

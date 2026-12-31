@@ -104,10 +104,11 @@ def try_needs(top):
 def needs(b, results):
     """Results of all dependencies. Starts the background job when some are missing."""
     found = {n.name: results.get(need_key(n)) for n in b.spec.needs}
-    if all(found.values()):
-        return found, ""
     pid = results.folder / "needs.pid"
-    if b.act and not alive(pid, "--needs"):
+    working = alive(pid, "--needs")
+    if all(found.values()) or not (b.act or working):
+        return found, ""
+    if not working:
         with (results.folder / "needs.log").open("w", encoding="utf-8") as out:
             job = subprocess.Popen([sys.executable, __file__, "--needs", str(b.top)], start_new_session=True, stdin=subprocess.DEVNULL, stdout=out, stderr=out)
         pid.write_text(str(job.pid))
@@ -115,7 +116,7 @@ def needs(b, results):
 
 
 def github(b, results):
-    """GitHub runs the checks of the empty project once, through a pull request that is closed again."""
+    """GitHub runs the checks of the empty project once, through a pull request that is closed again. None while it does."""
     if not b.hub:
         return {"ok": True, "seen": "not used. Every check runs on this computer"}
     if old := results.get("github"):
@@ -124,7 +125,7 @@ def github(b, results):
     head = git(b.top, "rev-parse", "-q", "--verify", f"refs/heads/{branch}", check=False)
     if not head:
         if not b.act:
-            return None
+            return {"ok": True, "seen": "not started"}
         head = git(b.top, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "check: can GitHub run this project")
         git(b.top, "update-ref", f"refs/heads/{branch}", head)
     pull = b.hub.pull(branch, b.branch)
@@ -133,8 +134,10 @@ def github(b, results):
         pull = b.hub.open(branch, b.branch, "First check: can GitHub run this project",
                           "Verified: nothing yet. GitHub installs the tools and runs the checks of the empty project.\n\nNot verified: every part of the spec. None is built yet.")
     word, link = b.hub.verdict(head, "judge-part", float(git(b.top, "log", "-1", "--format=%ct", branch)))
-    if word == "waiting" or not b.act:
+    if word == "waiting":
         return None
+    if not b.act:
+        return {"ok": True, "seen": "GitHub has answered"}
     if word == "red":
         log = results.folder / "github.log"
         log.write_text(b.hub.log(head), encoding="utf-8")
@@ -216,6 +219,10 @@ def round_(b):
             waiting.append(f"{title}, when a place is free")
     if starts or waiting:
         return (START if starts else BUSY), starts, f"{b.name}: the first check is running." + (f" Now: {'; '.join(waiting)}." if waiting else "")
+    flagged = [f"- {name} ({title}): Muse's own safety check stopped this trial. The command and the notice are in {a.report}" for name, (title, a) in answers.items() if a.word == "FLAGGED"]
+    if flagged:
+        return USER, [], "\n".join([f"{b.name}: the first check needs the user.", "FOR THE USER, all in one message, each with your recommendation:", *flagged,
+                                    f'When they answered: ~/workspace/bin/next.py again <name> "<what they said>" {b.name}'])
     if not b.act:
         return START, [], f"{b.name}: the first check can be finished."
     passed = report(b, key, results, found, gate, answers)
@@ -230,7 +237,7 @@ def copy(b):
 
 
 def failed(b):
-    return (f"{b.name}: the first check FAILED, so nothing is built yet.\nFOR THE USER: tell them in a few lines what does not work, and give them {copy(b)} for Claude.\n"
+    return (f"{b.name}: the first check FAILED, so nothing new is built.\nFOR THE USER: tell them in a few lines what does not work, and give them {copy(b)} for Claude.\n"
             f"When they come back with a new SPEC.md: ~/workspace/bin/new-project.sh {b.name} --spec <file>, then ~/workspace/bin/next.py {b.name}")
 
 

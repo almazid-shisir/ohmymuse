@@ -24,3 +24,22 @@ if has workspace.blood || has package.blood; then
   for v in ${pins:-""}; do sh "$installer" ${v:+--version "$v"}; done
   [ -n "$pins" ] || sh "$installer"
 fi
+
+# Programs that the spec needs on the computer itself: the rows "computer" of its table Dependencies.
+wanted="$(awk -F'|' 'tolower($3) ~ /^[ `]*computer[ `]*$/ {print $4}' SPEC.md | grep -oE 'add-tool\.sh [^`|;&]+' | cut -d' ' -f2- | tr ' ' '\n' | sort -u || true)"
+conda=()
+for t in $wanted; do
+  case "$t" in
+    npm:*)   npm install --global "${t#npm:}" ;;
+    uv:*)    command -v uv >/dev/null || pipx install uv; uv tool install "${t#uv:}" ;;
+    cargo:*) cargo install --locked "${t#cargo:}" ;;
+    *)       conda+=("${t#pixi:}") ;;
+  esac
+done
+if [ "${#conda[@]}" -gt 0 ]; then   # from conda-forge, like on Muse
+  get https://github.com/prefix-dev/pixi/releases/latest/download/pixi-x86_64-unknown-linux-musl.tar.gz "$HOME/pixi.tar.gz"
+  tar -xzf "$HOME/pixi.tar.gz" -C "$bin" pixi
+  env="$HOME/spec-tools"; mkdir -p "$env"; cd "$env"
+  "$bin/pixi" init -q . && "$bin/pixi" add -q "${conda[@]}" && "$bin/pixi" install -q
+  [ -z "${GITHUB_PATH:-}" ] || echo "$env/.pixi/envs/default/bin" >> "$GITHUB_PATH"
+fi
