@@ -1,0 +1,2 @@
+name: python-pro
+description: "Production Python 3.11+ engineering skill covering type safety, async patterns, uv/ruff packaging, and pytest testing. Use when building Python backends, FastAPI services, CLI tools, or AI pipelines."

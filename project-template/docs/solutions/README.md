@@ -1,8 +1,9 @@
-# Compound Engineering Solutions (`docs/solutions/`)
+# Compound Engineering Solutions (ACE Delta-Counter Format)
 
-After every merged milestone or non-trivial Rust/async/toolchain bug fix, record a concise 15-line note here (`docs/solutions/<slug>.md`):
-1. **Symptom & Trigger** (exact error / `file:line`)
-2. **Root Cause**
-3. **Verified Fix & Prevention Rule**
+Record only verified root causes and fixes after non-trivial bugs (Rust lifetimes/async/FFI, SQL migrations, flaky E2E tests, Python typing).
 
-Search with `rg "<keyword>" docs/solutions/` before debugging recurring issues.
+## Rules
+1. Never let an LLM rewrite this entire directory from scratch (causes brevity bias & context collapse).
+2. Add append-only entries in `docs/solutions/index.yml` with `[id] helpful=X harmful=Y :: rule`.
+3. When a rule saves a debugging loop, increment `helpful`. When a rule misleads or becomes obsolete, increment `harmful` and prune entries where `harmful > helpful`.
+4. Load only tag-matched entries into context so sessions stay inside the 140k Smart Zone.

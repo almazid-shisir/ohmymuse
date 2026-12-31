@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Idempotent 1-command Meta Muse Rust Beast Mode bootstrapper (v2).
+# Idempotent 1-command Meta Muse Full-Stack + Rust Beast bootstrapper (v3).
 # Installs everything persistently under $HOME (/home/hatch on Meta Muse).
 # Flags:
 #   --skip-native-files   Do not overwrite ~/IDENTITY.md .. ~/MEMORY.md
-#   --skip-cargo-tools    Skip installing cargo-nextest / ohmyrust / deny / machete
+#   --skip-cargo-tools    Skip installing cargo-nextest / ohmyrust / deny / machete / mutants / gc
 #   --skip-egress-check   Skip initial HTTPS egress preflight check
 set -euo pipefail
 
@@ -53,6 +53,8 @@ echo "==> [1/7] Creating persistent directories under ${HOME}"
 mkdir -p \
   "${HOME}/.pixi/bin" \
   "${HOME}/.cache/pixi" \
+  "${HOME}/.cache/uv" \
+  "${HOME}/.cache/ruff" \
   "${HOME}/.cargo/bin" \
   "${HOME}/.rustup" \
   "${HOME}/.cache/sccache" \
@@ -66,7 +68,7 @@ mkdir -p \
   "${HOME}/memory/topics"
 
 if [ "${SKIP_NATIVE}" -eq 0 ]; then
-  echo "==> [2/7] Backing up existing native files and installing 6 lean Rust Beast files"
+  echo "==> [2/7] Backing up existing native files and installing 6 lean Full-Stack Beast files"
   BACKUP_DIR="${HOME}/workspace/backups/pre-forge-$(date +%Y%m%d-%H%M%S)"
   mkdir -p "${BACKUP_DIR}"
   for f in IDENTITY.md SOUL.md USER.md AGENTS.md TOOLS.md MEMORY.md; do
@@ -85,6 +87,7 @@ install -m 0755 "${REPO_ROOT}/scripts/rehydrate.sh" "${HOME}/workspace/bin/rehyd
 install -m 0755 "${REPO_ROOT}/scripts/bd-safe.sh" "${HOME}/workspace/bin/bd-safe.sh"
 install -m 0755 "${REPO_ROOT}/scripts/verify.sh" "${HOME}/workspace/bin/verify.sh"
 install -m 0755 "${REPO_ROOT}/scripts/new-rust-project.sh" "${HOME}/workspace/bin/new-rust-project.sh"
+install -m 0755 "${REPO_ROOT}/scripts/new-fullstack-project.sh" "${HOME}/workspace/bin/new-fullstack-project.sh"
 
 rm -rf "${HOME}/workspace/project-template"
 cp -a "${REPO_ROOT}/project-template" "${HOME}/workspace/project-template"
@@ -108,7 +111,7 @@ fi
 # shellcheck source=/dev/null
 source "${HOME}/workspace/bin/rehydrate.sh"
 
-echo "==> [4/7] Installing 7 native Meta Muse custom skills into ~/workspace/custom-skills/"
+echo "==> [4/7] Installing 12 native Meta Muse custom skills into ~/workspace/custom-skills/"
 for skill_dir in "${REPO_ROOT}/custom-skills"/*; do
   [ -d "${skill_dir}" ] || continue
   skill_name="$(basename "${skill_dir}")"
@@ -132,7 +135,7 @@ if [ ! -x "${PIXI_HOME}/bin/pixi" ]; then
   rm -f "${TMP_TGZ}"
 fi
 
-echo "==> [6/7] Installing locked Pixi global environment (Rust 1.101, sccache, Beads 1.5.1, ripgrep, sqlite, just)"
+echo "==> [6/7] Installing locked Pixi global environment (Rust 1.101, sccache, Beads 1.5.1, uv, ruff, ripgrep, sqlite, just)"
 cp -a "${REPO_ROOT}/pixi-global/pixi.toml" "${HOME}/workspace/pixi-global/pixi.toml"
 cp -a "${REPO_ROOT}/pixi-global/pixi.lock" "${HOME}/workspace/pixi-global/pixi.lock"
 (cd "${HOME}/workspace/pixi-global" && pixi install --locked)
@@ -142,8 +145,7 @@ cp -a "${REPO_ROOT}/pixi-global/pixi.lock" "${HOME}/workspace/pixi-global/pixi.l
 source "${HOME}/workspace/bin/rehydrate.sh"
 
 if [ "${SKIP_CARGO_TOOLS}" -eq 0 ]; then
-  echo "==> [7/7] Installing Rust CLI tools into persistent ${CARGO_HOME}/bin (nextest, binstall, ohmyrust, deny, machete)"
-  # Reuse gh auth token if available so cargo-binstall avoids anonymous GitHub API 403 rate limits
+  echo "==> [7/7] Installing Rust CLI tools into persistent ${CARGO_HOME}/bin (nextest, binstall, ohmyrust, deny, machete, mutants, gc)"
   if [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
     if gh auth status >/dev/null 2>&1; then
       _GH_TOK="$(gh auth token 2>/dev/null || true)"
@@ -174,6 +176,13 @@ if [ "${SKIP_CARGO_TOOLS}" -eq 0 ]; then
   fi
   if ! command -v cargo-machete >/dev/null 2>&1; then
     cargo binstall --no-confirm --disable-telemetry cargo-machete || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-machete
+  fi
+  if ! command -v cargo-mutants >/dev/null 2>&1; then
+    cargo binstall --no-confirm --disable-telemetry cargo-mutants || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-mutants
+  fi
+  # NOTE: crates.io cargo-gc is an unrelated placeholder; install leostera/cargo-gc from GitHub!
+  if ! command -v cargo-gc >/dev/null 2>&1; then
+    env RUSTC_WRAPPER="" cargo install --locked -j 2 --git https://github.com/leostera/cargo-gc || echo "WARN: cargo-gc install skipped (non-fatal)" >&2
   fi
 else
   echo "==> [7/7] Skipping cargo tools (--skip-cargo-tools)"

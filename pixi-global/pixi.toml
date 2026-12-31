@@ -1,7 +1,7 @@
 [workspace]
-name = "muse-rust-beast-global"
-version = "1.0.0"
-description = "Persistent global Rust + Beads + sccache + CLI toolchain for Meta Muse (/home/hatch)"
+name = "muse-fullstack-beast-global"
+version = "2.0.0"
+description = "Persistent global Full-Stack (Rust + Python uv/ruff + Beads + sccache + CLI) toolchain for Meta Muse (/home/hatch)"
 channels = ["conda-forge"]
 platforms = ["linux-64"]
 
@@ -15,3 +15,5 @@ sqlite = ">=3.45"
 openssl = "*"
 pkg-config = "*"
 just = "*"
+uv = "*"
+ruff = "*"

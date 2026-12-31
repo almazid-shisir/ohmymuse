@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Health, persistence, PATH-shadowing, flock, native-skills, and token-budget verifier (v2).
+# Health, persistence, PATH-shadowing, flock, 12 native-skills, and token-budget verifier (v3 Full-Stack).
 set -euo pipefail
 
 export HOME="${HOME:-/home/hatch}"
@@ -22,10 +22,8 @@ if [ "${TMPDIR:-/tmp}" = "/tmp" ]; then
   echo "WARN: TMPDIR is pointing to ephemeral 512 MB /tmp!" >&2
 fi
 
-# Verify flock works on persistent /home/hatch
 flock -n "${HOME}/.cache/locks/verify.lock" true && echo "  [OK] flock on persistent ${HOME}/.cache/locks/"
 
-# Verify /opt/hatch/bin is NOT shadowed if present on Meta Muse
 if [ -d "/opt/hatch/bin" ]; then
   case ":${PATH}:" in
     *":/opt/hatch/bin:"*"${HOME}/workspace/pixi-global"*)
@@ -36,22 +34,22 @@ if [ -d "/opt/hatch/bin" ]; then
 fi
 
 echo ""
-echo "=== 2. Installed Toolchain Versions ==="
-for bin in pixi rustc cargo sccache bd rg sqlite3 just; do
+echo "=== 2. Installed Global Toolchain Versions ==="
+for bin in pixi rustc cargo sccache bd rg sqlite3 just uv ruff; do
   if command -v "${bin}" >/dev/null 2>&1; then
     ver="$("${bin}" --version 2>&1 | head -n 1 || true)"
-    printf "  [OK] %-14s %s\n" "${bin}" "${ver}"
+    printf "  [OK] %-16s %s\n" "${bin}" "${ver}"
   else
-    printf "  [MISS] %-12s not in PATH\n" "${bin}"
+    printf "  [MISS] %-14s not in PATH\n" "${bin}"
   fi
 done
 
-for cbin in cargo-nextest ohmyrust cargo-deny cargo-machete; do
+for cbin in cargo-nextest ohmyrust cargo-deny cargo-machete cargo-mutants cargo-gc; do
   if command -v "${cbin}" >/dev/null 2>&1; then
     ver="$("${cbin}" --version 2>&1 | head -n 1 || true)"
-    printf "  [OK] %-14s %s\n" "${cbin}" "${ver}"
+    printf "  [OK] %-16s %s\n" "${cbin}" "${ver}"
   else
-    printf "  [WARN] %-12s not installed yet\n" "${cbin}"
+    printf "  [WARN] %-14s not installed yet\n" "${cbin}"
   fi
 done
 
@@ -69,14 +67,34 @@ done
 echo "  TOTAL WORDS: ${total_words} (~$((total_words * 13 / 10)) est. tokens)"
 
 echo ""
-echo "=== 4. Native Custom Skills (~/workspace/custom-skills/) ==="
-for sk in ohmyrust systematic-debugging test-driven-development verification-before-completion subagent-driven-development using-git-worktrees requesting-code-review; do
+echo "=== 4. Native Custom Skills (~/workspace/custom-skills/, 12 expected) ==="
+ALL_SKILLS=(
+  ohmyrust
+  systematic-debugging
+  test-driven-development
+  verification-before-completion
+  subagent-driven-development
+  using-git-worktrees
+  requesting-code-review
+  frontend-design
+  vercel-react-best-practices
+  supabase-postgres-best-practices
+  python-pro
+  e2e-testing-patterns
+)
+missing_skills=0
+for sk in "${ALL_SKILLS[@]}"; do
   if [ -f "${HOME}/workspace/custom-skills/${sk}/SKILL.md" ] && [ -f "${HOME}/workspace/custom-skills/${sk}/skill.yaml" ]; then
     echo "  [OK] ${sk} (SKILL.md + skill.yaml)"
   else
     echo "  [MISS] ${sk}"
+    missing_skills=$((missing_skills + 1))
   fi
 done
+if [ "${missing_skills}" -gt 0 ]; then
+  echo "ERROR: ${missing_skills} expected custom skills missing!" >&2
+  exit 1
+fi
 
 echo ""
 echo "=== 5. ohmyrust doctor --json ==="

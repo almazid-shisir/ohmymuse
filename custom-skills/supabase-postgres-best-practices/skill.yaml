@@ -1,0 +1,2 @@
+name: supabase-postgres-best-practices
+description: "Postgres performance, schema design, indexing, RLS, and query optimization best practices from Supabase (applicable to Postgres running anywhere). Use when designing schemas, writing migrations, or tuning SQL."

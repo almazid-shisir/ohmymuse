@@ -1,0 +1,21 @@
+# SPEC Delta: <change-slug>
+
+Use this delta contract for brownfield changes to an already-shipped feature instead of rewriting the full `SPEC.md`.
+
+## Context & Goal
+- Parent spec: `SPEC.md`
+- Target area: `<crate / module / route>`
+- Non-goals: `<explicitly out of scope>`
+
+## ADDED Requirements
+- **REQ-ADD-1:** WHEN `<condition>`, THEN the system MUST `<observable behavior>`.
+
+## MODIFIED Requirements
+- **REQ-MOD-1:** Previously `<old behavior>`. NOW, WHEN `<condition>`, THEN the system MUST `<new behavior>`.
+
+## REMOVED Requirements
+- **REQ-REM-1:** Remove `<deprecated behavior>` (migration/compatibility note: `<note>`).
+
+## Acceptance Tests & Anti-Cheat Lock
+- New/updated tests: `tests/<test_file>`
+- Run `just lock` after adding acceptance tests so `.verifier.sha256` covers this delta.

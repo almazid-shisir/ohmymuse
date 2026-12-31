@@ -1,5 +1,5 @@
-# Meta Muse Rust Beast Mode — Standardized Project Recipes (just 1.60+)
-set shell := ["bash", "-euo", "pipefail", "-c"]
+# Meta Muse Full-Stack + Rust Beast Mode — Standardized Project Recipes (v3, just 1.60+)
+set shell := ["env", "-u", "BASH_ENV", "bash", "-euo", "pipefail", "-c"]
 
 # 15-second container restart recovery + environment doctor
 rehydrate:
@@ -9,18 +9,34 @@ rehydrate:
 bd *args:
     source "$HOME/workspace/bin/rehydrate.sh" && "$HOME/workspace/bin/bd-safe.sh" {{args}}
 
-# Freeze SPEC.md and tests/**/*.rs into .verifier.sha256
+# Freeze SPEC.md, SPEC-*.md, and tests/ into .verifier.sha256
 lock:
-    { printf '%s\0' SPEC.md; [ -d tests ] && find tests -maxdepth 3 -type f -name '*.rs' -print0; } | LC_ALL=C sort -z | xargs -0 -r sha256sum > .verifier.sha256
+    { find . -maxdepth 1 -type f \( -name 'SPEC.md' -o -name 'SPEC-*.md' \) -print0; [ -d tests ] && find tests -maxdepth 4 -type f \( -name '*.rs' -o -name '*.py' -o -name '*.ts' -o -name '*.tsx' \) -print0; } | LC_ALL=C sort -z | xargs -0 -r sha256sum > .verifier.sha256
     @echo "Locked .verifier.sha256"
 
-# Fast inner loop (<50ms static audit + 10% deterministic nextest shard)
+# Fast Rust inner loop (<50ms static audit + 10% deterministic nextest shard, auto-compacted via cargo-gc when present)
 fast:
-    source "$HOME/workspace/bin/rehydrate.sh" && ohmyrust audit --strict --json && cargo nextest run --workspace --partition hash:1/10 --message-format=short
+    source "$HOME/workspace/bin/rehydrate.sh" && ohmyrust audit --strict --json && (command -v cargo-gc >/dev/null 2>&1 && cargo gc nextest run --workspace --partition hash:1/10 --message-format=short || cargo nextest run --workspace --partition hash:1/10 --message-format=short)
 
-# Full release gate (immutable test checksum + ohmyrust gate receipt)
+# Full Rust release gate (immutable test checksum + ohmyrust gate receipt + inspect --diff regression check)
 verify:
-    source "$HOME/workspace/bin/rehydrate.sh" && sha256sum -c .verifier.sha256 && ohmyrust gate --strict --fail-fast --receipt --json
+    source "$HOME/workspace/bin/rehydrate.sh" && sha256sum -c .verifier.sha256 && ohmyrust gate --strict --fail-fast --receipt --json && ([ -f .ohmyrust/receipt.json ] && ohmyrust inspect --diff || true)
+
+# Scoped mutation testing on a changed Rust file (catches weak/tautological new tests in Goldfish QA)
+mutants file:
+    source "$HOME/workspace/bin/rehydrate.sh" && cargo mutants -f {{file}} --jobs 2
+
+# Record compile timings + analyze target disk bloat (ohmyrust v0.5.0+)
+timings:
+    source "$HOME/workspace/bin/rehydrate.sh" && ohmyrust timings --record && ohmyrust clean --analyze
+
+# Python backend gate (uv + ruff + pytest)
+py-check:
+    source "$HOME/workspace/bin/rehydrate.sh" && uv run ruff check . && uv run pytest
+
+# TypeScript / Next.js / React frontend gate (bun)
+web-check:
+    source "$HOME/workspace/bin/rehydrate.sh" && bun run typecheck && bun run test
 
 # Show sccache hit/miss statistics
 stats:

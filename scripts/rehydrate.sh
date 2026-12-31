@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 15-second Meta Muse container-reset recovery script.
+# 15-second Meta Muse container-reset recovery script (v3 Full-Stack Edition).
 # Safe to source from interactive AND non-interactive (process/workflow/subagent) shells.
 # Usage: source ~/workspace/bin/rehydrate.sh
 
@@ -19,8 +19,10 @@ export SCCACHE_CACHE_SIZE="20G"
 export SCCACHE_IDLE_TIMEOUT="0"
 export SCCACHE_IGNORE_SERVER_IO_ERROR="1"
 export SCCACHE_ERROR_LOG="${HOME}/.cache/sccache.log"
+export UV_CACHE_DIR="${HOME}/.cache/uv"
+export RUFF_CACHE_DIR="${HOME}/.cache/ruff"
 
-mkdir -p "${TMPDIR}" "${SCCACHE_DIR}" "${PIXI_CACHE_DIR}" "${HOME}/.cache/locks"
+mkdir -p "${TMPDIR}" "${SCCACHE_DIR}" "${PIXI_CACHE_DIR}" "${UV_CACHE_DIR}" "${RUFF_CACHE_DIR}" "${HOME}/.cache/locks"
 
 # APPEND user tool dirs AFTER existing PATH so /opt/hatch/bin (414 connector CLIs)
 # and /opt/hatch-image/bin (npm/bun) stay FIRST and are NEVER shadowed.

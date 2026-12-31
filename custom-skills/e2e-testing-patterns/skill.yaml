@@ -1,0 +1,2 @@
+name: e2e-testing-patterns
+description: "End-to-end testing patterns with Playwright and Cypress for reliable, flake-free browser and API test suites. Use when designing E2E tests, debugging flaky UI tests, or setting up CI test gates."
