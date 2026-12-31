@@ -95,7 +95,7 @@ works() { command -v "$1" >/dev/null 2>&1 && [ -s "$(command -v "$1")" ]; }
 echo "==> [2/7] Installing helper scripts and the project template under ~/workspace/"
 mkdir -p "${HOME}/workspace/.ohmymuse"
 echo "${REPO_ROOT}" > "${HOME}/workspace/.ohmymuse/kit"   # ready.sh continues from here after a reset
-for f in rehydrate.sh ready.sh heavy.sh verify.sh new-project.sh worktree-audit.sh; do
+for f in rehydrate.sh ready.sh heavy.sh lock.sh verify.sh new-project.sh worktree-audit.sh; do
   install -m 0755 "${REPO_ROOT}/scripts/${f}" "${HOME}/workspace/bin/${f}"
 done
 rm -rf "${HOME}/workspace/project-template"
@@ -207,11 +207,22 @@ done
 
 if [ "${SKIP_NATIVE}" -eq 0 ]; then
   echo "==> [7/7] Installing the native files"
-  for f in IDENTITY.md SOUL.md AGENTS.md TOOLS.md; do
+  for f in IDENTITY.md SOUL.md; do
     cmp -s "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}" && continue
     if [ "${REPAIR}" -eq 1 ] && [ -s "${HOME}/${f}" ]; then continue; fi
     retire "${HOME}/${f}"
     cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
+  done
+  # These two may hold the user's own notes. Replace our block and keep every other line.
+  for f in AGENTS.md TOOLS.md; do
+    new="$(cat "${REPO_ROOT}/native-files/${f}")"; old="$(cat "${HOME}/${f}" 2>/dev/null || true)"
+    if [ "${REPAIR}" -eq 1 ] && grep -q "ohmymuse start" <<<"${old}"; then continue; fi
+    case "${old}" in "# Agents & Execution Rules (v4"*|"# Tools & Persistent Environment (v4"*) old="" ;; esac
+    rest="$(sed '/<!-- ohmymuse start -->/,/<!-- ohmymuse end -->/d' <<<"${old}")"
+    [ -z "${rest//[[:space:]]/}" ] || new="${new}"$'\n\n'"$(sed '/./,$!d' <<<"${rest}")"
+    [ "${new}" != "$(cat "${HOME}/${f}" 2>/dev/null || true)" ] || continue
+    retire "${HOME}/${f}"
+    printf '%s\n' "${new}" > "${HOME}/${f}"
   done
   # These two hold what Muse has learned. Add our lines once and keep everything that is there.
   for f in USER.md MEMORY.md; do

@@ -24,19 +24,21 @@ Fill in `SPEC.md` from `project-template/SPEC.md` in the ohmymuse repository.
 - Write every rule as "When X, then Y", with real example values.
 
 ## C. Write the tests
-1. For each part write `tests/acceptance/<part>/run.sh`. Start the real app, use it from outside, stop it, and exit 0 only when the part works. Do not depend on how the code is organised inside.
-2. Include wrong input, missing login and empty data, not only the happy path.
-3. Run each test before anything is built. It must fail. A test that passes on an empty project proves nothing.
-4. Keep 3 to 5 extra checks out of the repository. Give them to the user as a separate file named `held-back-checks.md`, and say not to show it to Muse. They combine several parts, the way a real customer would.
+1. If the project has `MISTAKES.md`, read it first. Turn every row marked `Claude` into an acceptance test, so the same mistake cannot pass twice.
+2. For each part write `tests/acceptance/<part>/run.sh`. Start the real app, use it from outside, stop it, and exit 0 only when the part works. Do not depend on how the code is organised inside.
+3. Include wrong input, missing login and empty data, not only the happy path.
+4. Run each test before anything is built. It must fail. A test that passes on an empty project proves nothing.
+5. Keep 3 to 5 extra checks out of the repository. Give them to the user as a separate file named `held-back-checks.md`, and say not to show it to Muse. They combine several parts, the way a real customer would.
 
 ## D. Hand over
-Give the user `SPEC.md` and `tests/acceptance/` to put in `main` (as a pull request if you can open one). Then give them this line for Muse:
+Put `SPEC.md` and `tests/acceptance/` on a branch `spec/<name>` and open a pull request into `main` that changes nothing else. If you cannot open one, give the user the files. The user reads and merges it. Then give them this line for Muse:
 
 > Load the beast-build skill and build SPEC.md in <repository>.
 
 ## E. Final review
 Do this when Muse's pull request into `main` has green `gate` and `judge` checks.
 1. Compare `SPEC.md` and `tests/acceptance/` in `main` with what you wrote. If they differ, stop and tell the user.
-2. Read the diff against the spec, one requirement at a time. Look for what the tests cannot see: tests that check nothing (`assert True`), scripts in `package.json` that only print, answers written in by hand to fit a test, missing security checks.
-3. Run the held-back checks.
-4. Report: what is missing or wrong with file and line, what you ran, and a clear "merge" or "do not merge yet". Leave out style opinions.
+2. Read the `Not verified:` line of the pull request first. Those are the places to test.
+3. Read the diff against the spec, one requirement at a time. Look for what the tests cannot see: tests that check nothing (`assert True`), scripts in `package.json` that only print, answers written in by hand to fit a test, missing security checks.
+4. Run the held-back checks.
+5. Report: what is missing or wrong with file and line, what you ran, and a clear "merge" or "do not merge yet". Leave out style opinions.

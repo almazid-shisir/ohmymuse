@@ -23,7 +23,7 @@ done
 ok "$n core skills"
 
 echo "Helpers"
-for f in rehydrate.sh ready.sh heavy.sh new-project.sh worktree-audit.sh; do
+for f in rehydrate.sh ready.sh heavy.sh lock.sh new-project.sh worktree-audit.sh; do
   [ -x "$HOME/workspace/bin/$f" ] && ok "$f" || miss "$f"
 done
 [ "$(HEAVY_LOCK="$HOME/.cache/locks/verify.lock" "$HOME/workspace/bin/heavy.sh" echo works 2>&1)" = works ] && ok "heavy.sh runs" || miss "heavy.sh does not run"

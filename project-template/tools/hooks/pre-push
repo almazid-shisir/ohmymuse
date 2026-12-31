@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Stops a push that cannot be taken back. git runs this by itself.
+# This is a helper, not a lock: --no-verify skips it. The lock is on GitHub.
+set -euo pipefail
+stop() { printf 'REFUSED: %s\nInstead: %s\n' "$1" "$2" >&2; exit 1; }
+
+while read -r _ new ref old; do
+  # The first push of a new project may create main. After that, only pull requests change it.
+  [ "$ref" != refs/heads/main ] || [[ "$old" =~ ^0+$ ]] || stop "main takes pull requests only." "push your branch and open a pull request."
+  [[ ! "$new" =~ ^0+$ ]] || continue
+  [[ "$old" =~ ^0+$ ]] || git merge-base --is-ancestor "$old" "$new" 2>/dev/null \
+    || stop "this push would erase work on GitHub (${ref#refs/heads/})." "git pull, then push without force."
+  if ! hits="$(git log -p --no-color --no-ext-diff "$new" --not --remotes | python3 -I tools/secrets.py)"; then
+    stop "these commits hold a secret. $hits" "make a clean commit without it. If it was ever pushed, tell the user to replace the key."
+  fi
+done

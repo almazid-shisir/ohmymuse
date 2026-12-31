@@ -16,7 +16,7 @@ dir="$HOME/workspace/projects/$name"
 [ ! -e "$dir" ] || { echo "$dir already exists" >&2; exit 1; }
 mkdir -p "$dir"; cd "$dir"; git init -q -b main
 
-cp -R "$tpl/.github" "$tpl/tools" "$tpl/tests" "$tpl/PROGRESS.md" .
+cp -R "$tpl/.github" "$tpl/tools" "$tpl/tests" "$tpl/PROGRESS.md" "$tpl/MISTAKES.md" .
 sed "s/<project>/$name/" "$tpl/SPEC.md" > SPEC.md
 cp "$tpl/gitignore" .gitignore
 for s in "$@"; do
@@ -32,5 +32,13 @@ git config user.name >/dev/null || git config user.name "Muse"
 git config user.email >/dev/null || git config user.email "muse@local.invalid"
 git add -A
 git commit -q -m "chore: start $name"
+git config core.hooksPath tools/hooks   # from here on git refuses commits to main, locked files and secrets
 echo "Created $dir"
-echo "Next: put Claude's SPEC.md and tests/acceptance/ in main, push to GitHub, then load the beast-build skill."
+cat <<'NEXT'
+Next:
+1. Push main to GitHub. Only this first push may go straight to main.
+2. Ask the user to lock main: ~/workspace/bin/lock.sh on
+3. Prove the lock: ~/workspace/bin/lock.sh test
+4. Put Claude's SPEC.md and tests/acceptance/ on a branch spec/<name> and open a pull request. The user merges it.
+5. Load the beast-build skill.
+NEXT

@@ -23,6 +23,8 @@ fi
 
 for d in "$HOME"/workspace/projects/*/; do
   [ -e "$d/.git" ] || continue
+  # A fresh clone does not bring its git hooks along, so turn them on. A project's own setting stays.
+  if [ -d "$d/tools/hooks" ] && ! git -C "$d" config core.hooksPath >/dev/null; then git -C "$d" config core.hooksPath tools/hooks; fi
   trees=$(( $(git -C "$d" worktree list 2>/dev/null | wc -l) - 1 ))
   dirty="$(git -C "$d" status --porcelain 2>/dev/null | wc -l)"
   [ "$trees" -le 0 ] && [ "$dirty" -eq 0 ] || echo "Unfinished: $(basename "$d") ($trees open worktrees, $dirty uncommitted files)"

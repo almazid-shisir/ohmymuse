@@ -15,6 +15,12 @@ while cargo="$(command -v cargo)"; do
 done
 printf '# MEMORY.md\n\n## Facts\n- The shop opens at nine.\n' > "$HOME/MEMORY.md"
 printf 'old soul\n' > "$HOME/SOUL.md"
+printf '# AGENTS.md\n\n## Conventions\n- My own rule about parcels.\n' > "$HOME/AGENTS.md"
+printf '# Tools & Persistent Environment (v4 Full-Stack)\nold kit text\n' > "$HOME/TOOLS.md"
+mkdir -p "$HOME/hooks/definitions" "$HOME/config"; echo mine > "$HOME/hooks/definitions/a.json"; echo mine > "$HOME/config/home.yaml"
+theirs() { find "$HOME/hooks" "$HOME/config" -printf '%p %T@ %s\n' | sort | cksum; }
+# shellcheck disable=SC2034  # read in a check below
+before="$(theirs)"
 mkdir -p "$HOME/workspace/custom-skills/unslop" "$HOME/workspace/custom-skills/my-own"
 touch "$HOME/workspace/custom-skills/unslop/SKILL.md" "$HOME/workspace/custom-skills/my-own/SKILL.md"
 
@@ -27,6 +33,9 @@ check "old memory kept"            'grep -q "opens at nine" "$HOME/MEMORY.md"'
 check "new memory kept"            'grep -q "Learned after" "$HOME/MEMORY.md"'
 check "kit lines added once"       '[ "$(grep -c "Claude writes the spec" "$HOME/MEMORY.md")" = 1 ]'
 check "old soul is in the backup"  'grep -rq "old soul" "$HOME/workspace/backups/"'
+check "own rule kept, once"        '[ "$(grep -c "rule about parcels" "$HOME/AGENTS.md")" = 1 ] && [ "$(grep -c "ohmymuse start" "$HOME/AGENTS.md")" = 1 ]'
+check "v4 text replaced"           '! grep -q "old kit text" "$HOME/TOOLS.md" && grep -q "ohmymuse start" "$HOME/TOOLS.md"'
+check "hooks and config untouched" '[ "$(theirs)" = "$before" ]'
 check "own skill kept"              '[ -f "$HOME/workspace/custom-skills/my-own/SKILL.md" ]'
 check "v4 skill moved to backup"   '[ ! -e "$HOME/workspace/custom-skills/unslop" ] && ls -d "$HOME"/workspace/backups/*/workspace/custom-skills/unslop >/dev/null'
 check "second run made no backup"  '[ "$(ls "$HOME/workspace/backups" | wc -l)" = 1 ]'

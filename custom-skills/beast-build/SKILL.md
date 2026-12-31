@@ -14,7 +14,7 @@ Run `~/workspace/bin/ready.sh` first and wait for `READY`.
 
 1. Read `SPEC.md` fully. It lists the parts, what each part depends on, and how each part is judged.
 2. Read `PROGRESS.md` if it exists, and check it against git. Git wins when they differ. A worktree in `git worktree list` with no running builder was cut off by a reset. Start a new builder in that same worktree and tell it to continue from the last commit.
-3. Check that the project has a GitHub check for pull requests. If it has none, tell the user before you build, because nothing can be merged without it.
+3. Run `~/workspace/bin/lock.sh status`. If it says `NOT LOCKED`, tell the user before you build. Nothing but your own care then keeps broken code out of `main`. Run `lock.sh test` once in a new project.
 4. If the spec contradicts itself or cannot be built, report `SPEC PROBLEM:` with the evidence. Keep building the parts it does not touch.
 
 ## 2. Plan the waves
@@ -35,25 +35,31 @@ Start up to 3 builders together. Each gets its own git worktree under `.worktree
 - "Start shell commands with `source ~/workspace/bin/rehydrate.sh`."
 - "Commit after every step that works. The computer can reset at any moment."
 - "After 3 failed tries at the same problem, stop and report `BLOCKED` with the error."
-- "Report `PASS`, `ISSUES` or `BLOCKED` with the command you ran and its output."
+- "If git answers `REFUSED`, follow its `Instead:` line. Never use `--no-verify`."
+- "Report `PASS`, `ISSUES` or `BLOCKED`, then `Verified:` with the command you ran and its output, and `Not verified:` with what you did not check."
+
+For a bug, use [bug-fixer.md](bug-fixer.md) as the brief instead.
 
 ## 4. Check the wave
 1. Read each diff. Send it back if it edits a file outside its list.
 2. Rerun the part's tests yourself. A report is not proof.
-3. For login, payment, data deletion or anything security related, start one fresh subagent to break it. Use the `interrogate` skill. Give it the spec and the diff, not the builder's explanation.
+3. Start one fresh subagent with [reviewer.md](reviewer.md). It did not build the part and it changes nothing. Check each finding yourself, then send real ones back to the builder. For login, payment, data deletion or anything security related, use the `interrogate` skill as well.
 4. If the part has a screen, open it in the browser from the main chat and use it like a customer.
-5. Open a pull request from `part/<id>` into `build/<feature>`. Merge it only when the `gate` and `judge` checks on GitHub are both green (`gh pr checks`). If a check is missing, do not merge. Tell the user what is missing.
-6. Tick the part in `PROGRESS.md` as `- [x] <id>`, commit it, remove the worktree, start the next wave. The gate retests every ticked part.
+5. Open a pull request from `part/<id>` into `build/<feature>`. Its text needs a `Verified:` and a `Not verified:` line, or the gate is red. Merge it only when `gate` and `judge-part` on GitHub are both green (`gh pr checks`). If a check is missing, do not merge. Tell the user what is missing.
+6. If the judge was red after a builder said `PASS`, or the reviewer found a real bug, add a row to `MISTAKES.md` and the test that would have caught it.
+7. Tick the part in `PROGRESS.md` as `- [x] <id>`, commit it, remove the worktree, start the next wave. The gate retests every ticked part.
 
 ## 5. Try two versions (rare)
 Use this only when a choice is hard to undo and the spec leaves it open. Use the `arena` skill with two builders. Pick by running the same tests on both, not by which explanation sounds better.
 
 ## 6. Finish
 1. Run the whole app from a clean copy, then `~/workspace/bin/heavy.sh bash tools/gate.sh main`.
-2. Open one pull request from `build/<feature>` into `main`. List every requirement in the spec with its proof, then everything that is not done or not tested.
+2. Open one pull request from `build/<feature>` into `main`. Here the check is called `judge` and runs every acceptance test. List every requirement in the spec with its proof under `Verified:`, and everything that is not done or not tested under `Not verified:`.
 3. Tell the user it is ready for Claude's review. Do not merge it.
 
 ## Scheduled or overnight run
+A reset stops this chat and its subagents. A saved scheduled job is what the platform starts again. When the user asks for a long or overnight build, save one job that runs every hour with the text "Load beast-build and continue `<project>`", and remove it when the build is done.
+
 1. Start from git and `PROGRESS.md`, not from chat history.
 2. If the last commit on the build branch is under 30 minutes old, another run may be active. Stop.
 3. Build one wave, then end. A blocked part is written in `PROGRESS.md` and the run ends normally.

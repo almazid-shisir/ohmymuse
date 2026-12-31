@@ -1,4 +1,5 @@
 name: Kit
+run-name: "kit:${{ github.base_ref || github.ref_name }}"
 on:
   pull_request:
   push:
@@ -18,9 +19,11 @@ jobs:
           pipx install uv
           npm install --global bun
       - name: Check the scripts
-        run: shellcheck -S warning -e SC1090,SC1091 scripts/*.sh tests/*.sh project-template/tools/*.sh
+        run: shellcheck -S warning -e SC1090,SC1091 scripts/*.sh tests/*.sh project-template/tools/*.sh project-template/tools/hooks/*
       - name: Try to cheat the judge
         run: bash tests/kit-test.sh python rust web
+      - name: Test the git hooks and the lock
+        run: bash tests/hooks-test.sh
       - name: Test the heavy-job queue
         run: bash tests/heavy-test.sh
       - name: Install the kit twice into an empty home

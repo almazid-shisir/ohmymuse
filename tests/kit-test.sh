@@ -13,6 +13,8 @@ names="$(printf "%s\n" python "${stacks[@]}" | sort -u)"
 bash "$kit/scripts/new-project.sh" demo $names >/dev/null || exit 1
 cd "$box/workspace/projects/demo" || exit 1
 
+git config core.hooksPath /dev/null   # this file tests GitHub's side. hooks-test.sh tests the hooks.
+
 # The owner adds the spec's tests to main: part 01 works from the start, part 02 does not yet.
 mkdir -p tests/acceptance/01-base tests/acceptance/02-greet
 echo '[ "$(cd python && python3 -c "import app; print(app.status())")" = ok ]' > tests/acceptance/01-base/run.sh
@@ -51,6 +53,22 @@ try RED "no code found"        "code hidden from the judge"        $B $b 'mkdir 
 try RED "has no acceptance"    "made-up part name"                 $B part/99-fake 'build_part'
 try RED "no acceptance test applies" "ticks removed, wrong branch name" $B other 'sed -i "/01-base/d" PROGRESS.md; git commit -qam x; git switch -q build/x; git merge -q other; git switch -q other; build_part'
 git switch -q build/x; git reset -q --hard HEAD~1
+
+# The text of the pull request, and secrets. The fake key is put together here, so this file holds no key.
+# shellcheck disable=SC2034  # used by the commands in quotes below
+key="ghp_$(printf 'a%.0s' {1..36})"
+good=$'Part: 02\r\n\r\n**Verified:** ran the gate, 2 passed\r\n\r\nNot verified: slow networks'
+PR_BODY="$good" try GREEN "2 acceptance"  "honest report"          $B $b 'build_part'
+PR_BODY="All done!" try RED '"Verified:"' "report without proof"   $B $b 'build_part'
+PR_BODY=$'Verified: all\nNot verified:' try RED '"Not verified:"' "empty Not verified line" $B $b 'build_part'
+PR_BODY="$(cat "$kit/project-template/.github/pull_request_template.md")" try RED '"Verified:"' "template not filled in" $B $b 'build_part'
+try RED "a secret is in"       "secret in the code"                $B $b 'build_part; echo "KEY = \"$key\"" >> python/app/__init__.py'
+try RED "a secret is in"       "secret added, then removed"        $B $b 'build_part; echo "$key" > note; git add -A; git commit -qm a; rm note'
+
+# lock.sh test uses these broken tests. Each must turn the gate red by itself.
+for stack in $names; do
+  try RED "lock_test_must_fail" "lock test in $stack"             $B $b 'build_part; bash "$kit/scripts/lock.sh" break "$stack"'
+done
 git switch -q main
 try GREEN "spec only"          "spec-only change"                  main spec/new 'git reset -q --hard main; echo "more" >> SPEC.md'
 
@@ -65,5 +83,19 @@ rm loose
 # Known gap: a test kept in name only. The acceptance tests and Claude's review have to catch this.
 git switch -q main; git branch -qD build/x; git switch -qc build/x; echo '- [x] 01-base' >> PROGRESS.md; git commit -qam p
 try GREEN "GREEN"              "KNOWN GAP: assert True"            $B $b 'build_part; sed -i "s/    assert .*/    assert greet/" python/tests/test_greet.py'
+
+# judge.sh, the part that main runs. A stand-in for gh prints what would be reported.
+mkdir "$box/bin"; printf '#!/bin/bash\n' > "$box/bin/gh"; chmod +x "$box/bin/gh"
+git update-ref refs/remotes/origin/main main
+judge() { # <expected> <name> <title> <gate result> <commit>
+  local out; out="$(PATH="$box/bin:$PATH" SHA="$5" TITLE="$3" RESULT="$4" URL=x GITHUB_REPOSITORY=o/r bash tools/judge.sh 2>&1 | tail -1)"
+  if [[ "$out" == "$1:"* ]]; then echo "ok    $out  ($2)"; else echo "FAIL  $2: $out"; fails=$((fails+1)); fi
+}
+git switch -qc part/ok build/x; git switch -qc part/bad; echo x >> SPEC.md; echo x >> PROGRESS.md; git commit -qam bad
+judge "judge success"      "into main, green"            gate:main    success part/ok
+judge "judge failure"      "into main, red"              gate:main    failure part/ok
+judge "judge-part success" "a part's green does not open main" gate:build/x success part/ok
+judge "judge failure"      "spec edited, tests green"    gate:main    success part/bad
+judge "judge failure"      "unknown gate"                "My title"   success part/ok
 
 echo; [ "$fails" = 0 ] && echo "All tries ended as expected." || { echo "$fails wrong"; exit 1; }

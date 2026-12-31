@@ -29,8 +29,18 @@ git diff --quiet "$main" HEAD -- SPEC.md tests/acceptance .github tools \
   || red "main has a newer spec or judge. Merge main into this branch first."
 echo ok
 
-step "2. Tests were not weakened"
 from="$(git merge-base "$base" HEAD)"
+step "2. No secrets, and an honest report"
+hits="$(git log -p --no-color --no-ext-diff "$from..HEAD" | python3 -I tools/secrets.py)" || red "a secret is in the commits. Replace that key now, it counts as leaked: $hits"
+if [ -n "${PR_BODY+set}" ]; then   # only GitHub knows the text of the pull request
+  for line in Verified "Not verified"; do
+    grep -qiE "^[ *_>#-]*${line}[*_]*:[*_ ]*[^][:space:]*_<]" <<<"$PR_BODY" \
+      || red "the pull request needs a line that starts with \"$line:\" and says what. Write it, and this runs again."
+  done
+fi
+echo ok
+
+step "3. Tests were not weakened"
 code=(-- '*.rs' '*.py' '*.ts' '*.tsx' '*.js' '*.jsx' ':!*node_modules*')
 skips='#\[ignore|mark\.skip|mark\.xfail|pytest\.skip|unittest\.skip|\b(it|test|describe)\.(skip|only|todo|failing|if|skipIf)\b|\b(xit|xdescribe|xtest)\('
 added="$(git diff --no-renames -U0 "$from" HEAD "${code[@]}" | grep -E '^\+[^+]' | grep -nE "$skips" || true)"
@@ -47,7 +57,7 @@ for kind in tests asserts; do
   [ "$now" -gt 0 ] || red "there are no $kind"
 done
 
-step "3. Code checks"
+step "4. Code checks"
 found=0
 top() { # folders up to one level deep that hold manifest $1, without folders inside another one
   local all d; all="$(git ls-files "$1" "*/$1" | awk -F/ 'NF<=2' | xargs -r -n1 dirname | sort -u)"
@@ -69,7 +79,7 @@ for d in $(top package.json); do
 done
 [ "$found" = 1 ] || red "no code found. Expected Cargo.toml, pyproject.toml or package.json at the top or one folder down."
 
-step "4. Acceptance tests"
+step "5. Acceptance tests"
 have="$(git ls-files 'tests/acceptance/*/run.sh' | awk -F/ 'NF==4{print $3}' | sort -u)"
 if [ "$base" = "$main" ]; then
   want="$have"

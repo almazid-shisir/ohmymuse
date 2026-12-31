@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Stops a bad commit before it exists. git runs this by itself.
+# This is a helper, not a lock: --no-verify skips it. The lock is on GitHub.
+set -euo pipefail
+stop() { printf 'REFUSED: %s\nInstead: %s\n' "$1" "$2" >&2; exit 1; }
+
+branch="$(git symbolic-ref --short -q HEAD || echo "")"
+[ "$branch" != main ] || stop "main takes pull requests only." "git switch -c part/<id>, or spec/<name> for a new spec."
+
+if ! hits="$(git diff --cached --no-color --no-ext-diff | python3 -I tools/secrets.py)"; then
+  stop "this commit holds a secret. $hits" "take it out and read it from an environment variable."
+fi
+
+# A merge brings in the owner's newer spec, which is fine.
+[ ! -e "$(git rev-parse --git-path MERGE_HEAD)" ] || exit 0
+files="$(git diff --cached --name-only --no-renames)"
+judge="$(grep -E '^(tools|\.github)/' <<<"$files" || true)"
+spec="$(grep -E '^(SPEC\.md$|tests/acceptance/)' <<<"$files" || true)"
+[ -z "$judge" ] || stop "only the owner changes the judge: ${judge//$'\n'/ }" "leave these files alone and report SPEC PROBLEM with the evidence."
+[ -z "$spec" ] || [[ "$branch" == spec/* ]] || stop "the spec and its tests are locked: ${spec//$'\n'/ }" "report SPEC PROBLEM with the evidence. Never change the test to fit the code."
