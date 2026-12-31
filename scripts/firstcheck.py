@@ -98,6 +98,8 @@ def try_needs(top):
         proof = n.proof if n.proof.lower() not in specs.NOTHING else PROOF.get(n.place, "")
         if worked and proof:
             worked, seen = shell(proof, cwd, log)
+            if own := re.search(rf"(?<![\w@/-]){re.escape(n.name)}[ =@]+v?\d[\w.+-]*", seen):   # its own line of the list
+                seen = own[0]
         results.put(need_key(n), worked, seen or ("installed" if worked else f"no answer to `{proof}`"), log)
 
 
@@ -269,7 +271,7 @@ def report(b, key, results, found, gate, answers):
         result, name = found[n.name], f"need-{slug(n.name)}-{need_key(n)[:4]}"
         if result["ok"]:
             row(f"Dependency {n.name}", True, result["seen"])
-            know.append(f"- {n.name} works here: `{n.install}`" if n.place != "account" else f"- {n.name} is connected")
+            know.append(f"- {n.name} works here: `{n.install}`. Seen: {result['seen']}" if n.place != "account" else f"- {n.name} is connected")
         elif n.place == "account":
             row(f"Account {n.name}", False, result["seen"], f"the user must do this first: {n.install}")
         elif solved.get(name):
