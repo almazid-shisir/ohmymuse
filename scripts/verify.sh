@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Health, persistence, PATH-shadowing, flock, 12 native-skills, and token-budget verifier (v3 Full-Stack).
+# Health, persistence, PATH-shadowing, flock, 20 native-skills, Cursor-leak, and token-budget verifier (v4).
 set -euo pipefail
 
 export HOME="${HOME:-/home/hatch}"
@@ -32,6 +32,15 @@ if [ -d "/opt/hatch/bin" ]; then
       echo "  [WARN] /opt/hatch/bin does not precede Pixi/Cargo in PATH!" ;;
   esac
 fi
+
+for helper in rehydrate.sh bd-safe.sh verify.sh new-rust-project.sh new-fullstack-project.sh worktree-audit.sh; do
+  if [ -x "${HOME}/workspace/bin/${helper}" ]; then
+    echo "  [OK] ~/workspace/bin/${helper}"
+  else
+    echo "  [MISS] ~/workspace/bin/${helper}"
+    exit 1
+  fi
+done
 
 echo ""
 echo "=== 2. Installed Global Toolchain Versions ==="
@@ -67,7 +76,7 @@ done
 echo "  TOTAL WORDS: ${total_words} (~$((total_words * 13 / 10)) est. tokens)"
 
 echo ""
-echo "=== 4. Native Custom Skills (~/workspace/custom-skills/, 12 expected) ==="
+echo "=== 4. Native Custom Skills (~/workspace/custom-skills/, 20 expected) ==="
 ALL_SKILLS=(
   ohmyrust
   systematic-debugging
@@ -81,6 +90,14 @@ ALL_SKILLS=(
   supabase-postgres-best-practices
   python-pro
   e2e-testing-patterns
+  swarm
+  arena
+  interrogate
+  blast-radius
+  create-verification-skill
+  show-me-your-work
+  hillclimb
+  unslop
 )
 missing_skills=0
 for sk in "${ALL_SKILLS[@]}"; do
@@ -91,13 +108,27 @@ for sk in "${ALL_SKILLS[@]}"; do
     missing_skills=$((missing_skills + 1))
   fi
 done
+if [ ! -x "${HOME}/workspace/custom-skills/show-me-your-work/scripts/log.sh" ]; then
+  echo "  [MISS] show-me-your-work/scripts/log.sh not executable!"
+  missing_skills=$((missing_skills + 1))
+fi
 if [ "${missing_skills}" -gt 0 ]; then
-  echo "ERROR: ${missing_skills} expected custom skills missing!" >&2
+  echo "ERROR: ${missing_skills} expected custom skills or helpers missing!" >&2
   exit 1
 fi
 
 echo ""
-echo "=== 5. ohmyrust doctor --json ==="
+echo "=== 5. Zero Cursor-Path Leakage Check ==="
+if grep -rnE '~/.cursor/|\.cursor/skills|pstack-models\.mdc|cloud_base_branch|environment: "cloud"' \
+    "${HOME}/workspace/custom-skills/" "${HOME}/workspace/bin/worktree-audit.sh" >/dev/null 2>&1; then
+  echo "ERROR: Cursor-specific path or command leaked into Meta Muse skills/scripts!" >&2
+  exit 1
+else
+  echo "  [OK] Zero Cursor paths/commands in ~/workspace/custom-skills/ and ~/workspace/bin/"
+fi
+
+echo ""
+echo "=== 6. ohmyrust doctor --json ==="
 if command -v ohmyrust >/dev/null 2>&1; then
   ohmyrust doctor --json || true
 else

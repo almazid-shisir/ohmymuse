@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Idempotent 1-command Meta Muse Full-Stack + Rust Beast bootstrapper (v3).
+# Idempotent 1-command Meta Muse Full-Stack + Rust Beast bootstrapper (v4 Full-Stack + pstack Beast Edition).
 # Installs everything persistently under $HOME (/home/hatch on Meta Muse).
 # Flags:
 #   --skip-native-files   Do not overwrite ~/IDENTITY.md .. ~/MEMORY.md
@@ -88,6 +88,7 @@ install -m 0755 "${REPO_ROOT}/scripts/bd-safe.sh" "${HOME}/workspace/bin/bd-safe
 install -m 0755 "${REPO_ROOT}/scripts/verify.sh" "${HOME}/workspace/bin/verify.sh"
 install -m 0755 "${REPO_ROOT}/scripts/new-rust-project.sh" "${HOME}/workspace/bin/new-rust-project.sh"
 install -m 0755 "${REPO_ROOT}/scripts/new-fullstack-project.sh" "${HOME}/workspace/bin/new-fullstack-project.sh"
+install -m 0755 "${REPO_ROOT}/scripts/worktree-audit.sh" "${HOME}/workspace/bin/worktree-audit.sh"
 
 rm -rf "${HOME}/workspace/project-template"
 cp -a "${REPO_ROOT}/project-template" "${HOME}/workspace/project-template"
@@ -111,12 +112,13 @@ fi
 # shellcheck source=/dev/null
 source "${HOME}/workspace/bin/rehydrate.sh"
 
-echo "==> [4/7] Installing 12 native Meta Muse custom skills into ~/workspace/custom-skills/"
+echo "==> [4/7] Installing 20 native Meta Muse custom skills (12 Full-Stack/Superpowers + 8 pstack Beast) into ~/workspace/custom-skills/"
 for skill_dir in "${REPO_ROOT}/custom-skills"/*; do
   [ -d "${skill_dir}" ] || continue
   skill_name="$(basename "${skill_dir}")"
   rm -rf "${HOME}/workspace/custom-skills/${skill_name}"
   cp -a "${skill_dir}" "${HOME}/workspace/custom-skills/${skill_name}"
+  if [ -f "${HOME}/workspace/custom-skills/${skill_name}/scripts/log.sh" ]; then chmod +x "${HOME}/workspace/custom-skills/${skill_name}/scripts/log.sh"; fi
   echo "    Installed native custom skill: ${skill_name}"
 done
 

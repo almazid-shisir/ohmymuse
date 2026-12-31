@@ -1,0 +1,13 @@
+name: interrogate
+version: "0.15.51-muse.1"
+description: "Adversarial review: spawn parallel adversary subagents in isolated worktrees to break a change or design. Only findings proven by a real command/repro survive."
+triggers:
+  - "interrogate"
+  - "adversarial review"
+  - "stress test this code"
+  - "challenge this"
+  - "break this change"
+  - "find blind spots"
+exclusions:
+  - "style nitpicks without runtime proof"
+entrypoint: SKILL.md

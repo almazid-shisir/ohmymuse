@@ -1,47 +1,38 @@
-# Meta Muse Full-Stack + Rust Beast Kit (v3)
+# muse-rust-beast-kit (v4 Full-Stack + pstack Beast Edition)
 
-Production-ready, live-verified **Two-Brain Full-Stack Coding Agent Framework** for **Meta Muse (`muse.ai`, Spark 1.3 Linux VM)**.
+Production-ready, restart-proof **Brain 2 (Meta Muse Spark 1.3 VM)** Full-Stack & Rust coding kit engineered to pair with **Brain 1 (Gemini / Claude Opus running `muse-forge`)**.
 
-Combines **Rust Systems Beast Mode** (`rustc 1.101.0`, `sccache`, `ohmyrust v0.5.0`, `cargo-nextest`, `cargo-mutants`, `cargo-gc`) with **Full-Stack Web, Python & Database Engineering** (`uv 0.14.0`, `ruff 0.17.8`, `bun`/`npm`, Postgres/SQLite, Playwright E2E) and **12 Battle-Tested Native Custom Skills** (zero plugin hooks, zero collisions with Muse's 59 system skills).
-
-## 1-Command Day-0 Setup (HTTPS via `gh`, zero SSH)
+## Quickstart (Meta Muse VM — 1 Command)
 
 ```bash
-gh auth status || gh auth login --git-protocol https --web
-gh auth setup-git
-gh repo clone almazid-shisir/muse-rust-beast-kit "$HOME/workspace/muse-rust-beast-kit"
-cd "$HOME/workspace/muse-rust-beast-kit"
-./scripts/bootstrap.sh
+gh repo clone almazid-shisir/muse-rust-beast-kit ~/workspace/muse-rust-beast-kit   && cd ~/workspace/muse-rust-beast-kit   && ./scripts/bootstrap.sh
 ```
 
-## 15-Second Container Restart Recovery
-
+After any container restart (15-second rehydration):
 ```bash
 source ~/workspace/bin/rehydrate.sh && ~/workspace/bin/verify.sh
 ```
 
-## What's Inside (v3 Full-Stack Edition)
+## What's Inside (v4)
 
-1. **Locked Pixi Global Environment (`pixi-global/pixi.lock`, `conda-forge` `linux-64`):**
-   - `rust 1.101.0` (built-in `rust-lld` + Ubuntu `/usr/bin/cc`), `sccache 0.22.0`, `beads 1.5.1` (Embedded Dolt), `cargo-audit 0.22.1`, `ripgrep 16.0.0`, `sqlite 3.55.0`, `just 1.60.0`, `uv 0.14.0`, `ruff 0.17.8`, `openssl`, `pkg-config`.
-2. **Persistent Cargo CLI Tools (`~/.cargo/bin`):**
-   - `ohmyrust` (CLI-only, never MCP), `cargo-nextest`, `cargo-binstall`, `cargo-deny`, `cargo-machete`, `cargo-mutants` (scoped mutation testing), `cargo-gc` (automatic `./target` compaction from `leostera/cargo-gc`).
-3. **12 Native Custom Skills (`~/workspace/custom-skills/`, original bodies preserved):**
-   - **Core Discipline (6 from `obra/superpowers` v7.1.0):** `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `subagent-driven-development`, `using-git-worktrees`, `requesting-code-review`.
-   - **Rust Beast (1 from `agnogad/ohmyrust` v0.5.0):** `ohmyrust`.
-   - **Full-Stack Web / Backend / DB / E2E (5 official skills via `skills.sh`):** `frontend-design` (Anthropic), `vercel-react-best-practices` (Vercel Labs), `supabase-postgres-best-practices` (Supabase), `python-pro` (jeffallan), `e2e-testing-patterns` (wshobson).
-4. **Anti-Cheat, Delta Specs & ACE Memory (`project-template/` + `prompts/`):**
-   - Standardized `justfile` (`rehydrate`, `bd`, `lock`, `fast`, `verify`, `mutants`, `timings`, `py-check`, `web-check`, `stats`).
-   - `SPEC.md.template` + `SPEC-delta.md.template` (`ADDED`/`MODIFIED`/`REMOVED` + `WHEN/THEN`).
-   - `docs/solutions/index.yml` (ACE Delta-Counters `[id] helpful=X harmful=Y :: rule`).
-   - `prompts/task-worker.md` (Ralph fresh-context `MAX_ITERS=3` + Anti-Rationalization Table) & `prompts/goldfish-qa.md` (Depth-1 Zero-History QA + scoped `cargo-mutants`).
+- **Locked Pixi Global Stack (`/home/hatch/workspace/pixi-global`):** `rust 1.101.0` (`/usr/bin/cc` + built-in `rust-lld`), `sccache 0.22.0`, `beads 1.5.1` (Embedded Dolt via `flock`-guarded `bd-safe.sh`), `cargo-audit`, `ripgrep`, `sqlite`, `just`, `uv`, `ruff`.
+- **Rust CLI Tools (`~/.cargo/bin`):** `ohmyrust` (CLI-only), `cargo-nextest`, `cargo-binstall`, `cargo-deny`, `cargo-machete`, `cargo-mutants`, `cargo-gc`.
+- **6 Lean Native Files (`~/IDENTITY.md` .. `~/MEMORY.md`):** ~1,300 est. tokens total for ~95% prompt caching.
+- **20 Native Custom Skills (`~/workspace/custom-skills/`, zero collisions with Muse's 59 system skills):**
+  - **6 Superpowers v7.1.0:** `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `subagent-driven-development`, `using-git-worktrees`, `requesting-code-review`.
+  - **8 Multi-Agent Beast & Rigor Skills (adapted from `cursor/plugins/pstack`, MIT):** `swarm`, `arena`, `interrogate`, `blast-radius`, `create-verification-skill`, `show-me-your-work` (with `scripts/log.sh`), `hillclimb`, `unslop` — 100% stripped of Cursor paths/commands and mapped to Meta Muse's native `subagent`, `rehydrate.sh`, `gh`, and persistent `/home/hatch`.
+  - **6 Full-Stack Domain Skills:** `ohmyrust`, `frontend-design`, `vercel-react-best-practices`, `supabase-postgres-best-practices`, `python-pro`, `e2e-testing-patterns`.
+- **Workspace Helpers (`~/workspace/bin/`):** `rehydrate.sh`, `bd-safe.sh`, `verify.sh`, `new-rust-project.sh`, `new-fullstack-project.sh`, `worktree-audit.sh`.
 
-## Quick Project Scaffolding
+## Scaffolding New Projects
 
 ```bash
-# Rust workspace / service / CLI / lib
-source ~/workspace/bin/rehydrate.sh && ~/workspace/bin/new-rust-project.sh my-service workspace
-
-# Full-stack / Python / Web project
-source ~/workspace/bin/rehydrate.sh && ~/workspace/bin/new-fullstack-project.sh my-app fullstack
+source ~/workspace/bin/rehydrate.sh
+~/workspace/bin/new-fullstack-project.sh my-app fullstack   # rust | python | web | fullstack
+cd ~/workspace/projects/my-app
+just bd ready
 ```
+
+## Attribution
+
+Multi-agent orchestration and rigor skills (`swarm`, `arena`, `interrogate`, `blast-radius`, `create-verification-skill`, `show-me-your-work`, `hillclimb`, `unslop`) and `worktree-audit.sh` are adapted for Meta Muse from [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) (MIT License, by Lauren Tan / `@poteto`).

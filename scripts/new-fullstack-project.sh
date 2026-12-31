@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Universal Full-Stack Project Scaffolder for Meta Muse (v3).
+# Universal Full-Stack Project Scaffolder for Meta Muse (v4).
 # Usage: new-fullstack-project.sh <PROJECT_NAME> [rust|python|web|fullstack]
 set -euo pipefail
 
@@ -37,7 +37,18 @@ fi
 
 mkdir -p "${PROJ_DIR}/tests" "${PROJ_DIR}/docs/solutions"
 cd "${PROJ_DIR}"
-git init -q
+git init -q -b main
+
+cat > "${PROJ_DIR}/.gitignore" << 'EOF'
+decisions.tsv
+.audit/
+.worktrees/
+.evidence/
+.venv/
+node_modules/
+target/
+__pycache__/
+EOF
 
 cp -a "${HOME}/workspace/project-template/justfile" "${PROJ_DIR}/justfile"
 cp -a "${HOME}/workspace/project-template/SPEC.md.template" "${PROJ_DIR}/SPEC.md"
@@ -60,9 +71,21 @@ if [ "${STACK}" = "fullstack" ]; then
   mkdir -p "${PROJ_DIR}/crates"
 fi
 
-"${HOME}/workspace/bin/bd-safe.sh" init >/dev/null 2>&1 || true
-
 sha256sum SPEC.md > .verifier.sha256
+
+# Ensure a local git identity + initial commit exist BEFORE bd init so Embedded Dolt initializes reliably.
+if ! git config user.name >/dev/null 2>&1; then
+  git config user.name "Meta Muse Agent"
+fi
+if ! git config user.email >/dev/null 2>&1; then
+  git config user.email "muse@local.invalid"
+fi
+git add -A
+git commit -q -m "chore: initial ${STACK} scaffold for ${PROJECT_NAME}"
+
+if [ -x "${HOME}/workspace/bin/bd-safe.sh" ]; then
+  "${HOME}/workspace/bin/bd-safe.sh" init >/dev/null 2>&1 || echo "WARN: bd init skipped (check bd version)" >&2
+fi
 
 echo "Created ${STACK} project at ${PROJ_DIR}"
 echo "Next: populate SPEC.md, add acceptance tests under tests/, run 'just lock', and create Beads tasks via 'just bd create ...'"

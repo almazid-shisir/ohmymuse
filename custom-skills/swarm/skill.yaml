@@ -1,0 +1,12 @@
+name: swarm
+version: "0.15.51-muse.1"
+description: "Fan out N parallel Meta Muse subagent workers, drain them, and return one consolidated report. Use for parallel coverage, races, gauntlets, and multi-slice execution."
+triggers:
+  - "swarm"
+  - "parallel workers"
+  - "fan out"
+  - "race workers"
+  - "parallel coverage"
+exclusions:
+  - "single-file tier 0 edits"
+entrypoint: SKILL.md

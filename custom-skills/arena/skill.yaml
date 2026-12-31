@@ -1,0 +1,12 @@
+name: arena
+version: "0.15.51-muse.1"
+description: "Spawn N parallel Meta Muse subagent candidates on the same non-trivial task in isolated git worktrees, judge against a rubric, pick the best base, and graft the strongest parts of losers into it."
+triggers:
+  - "arena"
+  - "compete candidates"
+  - "parallel prototypes"
+  - "bakeoff"
+  - "graft best solution"
+exclusions:
+  - "simple single-file edits"
+entrypoint: SKILL.md

@@ -1,0 +1,12 @@
+name: show-me-your-work
+version: "0.15.51-muse.1"
+description: "Maintain an append-only decisions.tsv audit trail for long-running or multi-phase Meta Muse runs, audited by a fresh Goldfish subagent before handoff."
+triggers:
+  - "show me your work"
+  - "decision log"
+  - "decisions.tsv"
+  - "audit trail"
+  - "overnight run log"
+exclusions:
+  - "trivial single-turn Q&A"
+entrypoint: SKILL.md

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 3: 1-command Rust project bootstrapper with ohmyrust, Pixi lock, Real Beads, and .verifier.sha256.
+# Phase 3: 1-command Rust project bootstrapper with ohmyrust, Pixi lock, Real Beads, and .verifier.sha256 (v4).
 # Usage: new-rust-project.sh <project_name> [workspace|service|cli|lib]
 set -euo pipefail
 
@@ -51,19 +51,20 @@ cp -a "${TEMPLATE_DIR}/pixi.toml" ./pixi.toml
 cp -a "${TEMPLATE_DIR}/pixi.lock" ./pixi.lock
 sed -i "s/rust-project-template/${PROJECT_NAME}/g" ./pixi.toml
 cp -a "${TEMPLATE_DIR}/SPEC.md.template" ./SPEC.md
+cp -a "${TEMPLATE_DIR}/SPEC-delta.md.template" ./SPEC-delta.md.template
 cp -a "${TEMPLATE_DIR}/justfile" ./justfile
 mkdir -p ./docs/solutions ./tests
 cp -a "${TEMPLATE_DIR}/docs/solutions/README.md" ./docs/solutions/README.md
+cp -a "${TEMPLATE_DIR}/docs/solutions/index.yml" ./docs/solutions/index.yml
 if [ ! -f ./tests/acceptance_smoke.rs ]; then
   cp -a "${TEMPLATE_DIR}/tests/acceptance_smoke.rs" ./tests/acceptance_smoke.rs
 fi
 
-echo "==> Initializing Real Beads (Embedded Dolt)"
-if [ -x "${TARGET_HOME}/workspace/bin/bd-safe.sh" ]; then
-  "${TARGET_HOME}/workspace/bin/bd-safe.sh" init
-else
-  bd init
-fi
+for ign in "decisions.tsv" ".audit/" ".worktrees/" ".evidence/"; do
+  if [ ! -f .gitignore ] || ! grep -Fqx "${ign}" .gitignore; then
+    printf '%s\n' "${ign}" >> .gitignore
+  fi
+done
 
 echo "==> Locking SPEC.md and tests/ with .verifier.sha256"
 {
@@ -74,15 +75,24 @@ echo "==> Locking SPEC.md and tests/ with .verifier.sha256"
 } | LC_ALL=C sort -z | xargs -0 -r sha256sum > .verifier.sha256
 
 if [ ! -d .git ]; then
-  git init -b main
+  git init -q -b main
+fi
+if ! git config user.name >/dev/null 2>&1; then
+  git config user.name "Meta Muse Agent"
+fi
+if ! git config user.email >/dev/null 2>&1; then
+  git config user.email "muse@local.invalid"
 fi
 git add -A
-if git config user.name >/dev/null 2>&1 && git config user.email >/dev/null 2>&1; then
-  git commit -m "chore: bootstrap ${PROJECT_NAME} with ohmyrust, pixi, beads, and verifier lock"
+git commit -q -m "chore: bootstrap ${PROJECT_NAME} with ohmyrust, pixi, beads, and verifier lock"
+
+echo "==> Initializing Real Beads (Embedded Dolt)"
+if [ -x "${TARGET_HOME}/workspace/bin/bd-safe.sh" ]; then
+  "${TARGET_HOME}/workspace/bin/bd-safe.sh" init >/dev/null 2>&1 || echo "WARN: bd init skipped (check bd version)" >&2
 else
-  echo "NOTE: Files staged in git. Configure git user.name and user.email, then run: git commit -m 'chore: bootstrap ${PROJECT_NAME}'"
+  bd init >/dev/null 2>&1 || true
 fi
 
 echo "==> Project ready at: ${PROJECT_DIR}"
 echo "    Verify lock: sha256sum -c .verifier.sha256"
-echo "    Next step:   Paste your frozen SPEC.md, add acceptance tests, regenerate .verifier.sha256, and create Beads tasks via bd-safe.sh."
+echo "    Next step:   Paste your frozen SPEC.md, add acceptance tests, run 'just lock', and create Beads tasks via 'just bd create ...'"
