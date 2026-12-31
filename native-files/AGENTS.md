@@ -1,5 +1,11 @@
 # Agents
 
+## First, every time
+- At the start of every chat and scheduled run, and after any disconnect, run `~/workspace/bin/ready.sh`. Do nothing else until it prints `READY`. It repairs what a reset broke.
+- This computer can reset at any moment. Only `~/` survives. Running commands and subagents do not.
+- Install tools only under `~/`: `cd ~/workspace/pixi-global && pixi add <tool>`, `cargo binstall`, `uv tool install`, or inside the project. Never `apt`, `npm -g` or `sudo`.
+- Commit after every step that works. Push after every part.
+
 ## Conventions
 - **Building from a spec, or any change over about 30 lines:** load the `beast-build` skill and follow it.
 - **Small fix:** write a failing test, fix it, run the tests, commit. No subagents.
@@ -20,5 +26,5 @@
 - Only this main chat starts subagents and drives the live browser.
 
 ## Storage
-- Keep everything under `~/workspace/`. `/tmp` is small and is wiped.
+- Keep everything under `~/workspace/`. `/tmp` is small and is wiped by a reset.
 - Projects live in `~/workspace/projects/<name>/`.

@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Sets up a Muse computer in one command (v5). Safe to run again.
 # Installs everything persistently under $HOME (/home/hatch on Meta Muse).
+# Order: the environment first, all of it under $HOME, then the skills, then Muse's own files.
+# If the computer resets in the middle, run it again. It continues where it stopped.
 # Flags:
+#   --repair              Put back only what is missing. Keep every file that is there.
 #   --skip-native-files   Leave ~/IDENTITY.md .. ~/MEMORY.md alone
 #   --skip-cargo-tools    Skip installing cargo-nextest / ohmyrust / deny / machete / mutants
 #   --skip-egress-check   Skip initial HTTPS egress preflight check
@@ -14,16 +17,23 @@ export HOME="${HOME:-/home/hatch}"
 export USER="${USER:-$(id -un 2>/dev/null || echo root)}"
 
 SKIP_NATIVE=0
+REPAIR=0
 SKIP_CARGO_TOOLS=0
 SKIP_EGRESS=0
 for arg in "$@"; do
   case "$arg" in
+    --repair)            REPAIR=1 ;;
     --skip-native-files) SKIP_NATIVE=1 ;;
     --skip-cargo-tools)  SKIP_CARGO_TOOLS=1 ;;
     --skip-egress-check) SKIP_EGRESS=1 ;;
     *) echo "Unknown flag: $arg" >&2; exit 2 ;;
   esac
 done
+
+case "${REPO_ROOT}/" in
+  "${HOME}/"*) ;;
+  *) echo "ERROR: the kit is in ${REPO_ROOT}. Put it in ~/workspace/ohmymuse, because a reset wipes everything outside ${HOME}." >&2; exit 1 ;;
+esac
 
 echo "==> [0/7] Pre-flight checks (disk, linker, lock, HTTPS egress)"
 mkdir -p "${HOME}/.cache/locks" "${HOME}/workspace/.tmp"
@@ -74,29 +84,18 @@ retire() {
   mv "$1" "${BACKUP_DIR}/${1#"${HOME}"/}"
 }
 
-if [ "${SKIP_NATIVE}" -eq 0 ]; then
-  echo "==> [2/7] Installing the native files"
-  for f in IDENTITY.md SOUL.md AGENTS.md TOOLS.md; do
-    cmp -s "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}" && continue
-    retire "${HOME}/${f}"
-    cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
-  done
-  # These two hold what Muse has learned. Add our lines once and keep everything that is there.
-  for f in USER.md MEMORY.md; do
-    if [ ! -e "${HOME}/${f}" ]; then
-      cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
-    elif ! grep -q "ohmymuse" "${HOME}/${f}"; then
-      mkdir -p "${BACKUP_DIR}"; cp -a "${HOME}/${f}" "${BACKUP_DIR}/${f}"
-      { echo; sed '1,/^$/d' "${REPO_ROOT}/native-files/${f}"; } >> "${HOME}/${f}"
-      echo "    ${f}: kept yours, added the kit's lines at the end"
-    fi
-  done
-else
-  echo "==> [2/7] Skipping native files (--skip-native-files)"
-fi
+# Unpacks one program from an archive. Moving it at the end means a reset never leaves half a program behind.
+unpack() { # <archive> <program> <folder>
+  local d; d="$(mktemp -d "${HOME}/workspace/.tmp/unpack.XXXXXX")"
+  tar -xzf "$1" -C "$d" "$2" 2>/dev/null || tar -xzf "$1" -C "$d"
+  chmod +x "$d/$2"; mv -f "$d/$2" "$3/$2"; rm -rf "$d" "$1"
+}
+works() { command -v "$1" >/dev/null 2>&1 && [ -s "$(command -v "$1")" ]; }
 
-echo "==> [3/7] Installing helper scripts and the project template under ~/workspace/"
-for f in rehydrate.sh heavy.sh verify.sh new-project.sh worktree-audit.sh; do
+echo "==> [2/7] Installing helper scripts and the project template under ~/workspace/"
+mkdir -p "${HOME}/workspace/.ohmymuse"
+echo "${REPO_ROOT}" > "${HOME}/workspace/.ohmymuse/kit"   # ready.sh continues from here after a reset
+for f in rehydrate.sh ready.sh heavy.sh verify.sh new-project.sh worktree-audit.sh; do
   install -m 0755 "${REPO_ROOT}/scripts/${f}" "${HOME}/workspace/bin/${f}"
 done
 rm -rf "${HOME}/workspace/project-template"
@@ -122,22 +121,8 @@ fi
 # shellcheck source=/dev/null
 source "${HOME}/workspace/bin/rehydrate.sh"
 
-echo "==> [4/7] Installing custom skills into ~/workspace/custom-skills/"
-for name in subagent-driven-development requesting-code-review using-git-worktrees \
-  verification-before-completion show-me-your-work unslop; do
-  retire "${HOME}/workspace/custom-skills/${name}"   # replaced by beast-build in v5
-done
-for skill_dir in "${REPO_ROOT}/custom-skills"/*/; do
-  name="$(basename "${skill_dir}")"
-  dst="${HOME}/workspace/custom-skills/${name}"
-  diff -rq "${skill_dir}" "${dst}" >/dev/null 2>&1 && continue
-  retire "${dst}"
-  cp -a "${skill_dir}" "${dst}"
-  echo "    ${name}"
-done
-
-echo "==> [5/7] Installing Pixi persistently into ${PIXI_HOME}/bin/pixi"
-if [ ! -x "${PIXI_HOME}/bin/pixi" ]; then
+echo "==> [3/7] Installing Pixi persistently into ${PIXI_HOME}/bin/pixi"
+if ! "${PIXI_HOME}/bin/pixi" --version >/dev/null 2>&1; then
   ARCH="$(uname -m)"
   case "${ARCH}" in
     x86_64)  PIXI_ASSET="pixi-x86_64-unknown-linux-musl.tar.gz" ;;
@@ -146,22 +131,31 @@ if [ ! -x "${PIXI_HOME}/bin/pixi" ]; then
   esac
   TMP_TGZ="$(mktemp "${TMPDIR}/pixi.XXXXXX.tar.gz")"
   curl --proto '=https' --tlsv1.2 -fsSL "https://github.com/prefix-dev/pixi/releases/latest/download/${PIXI_ASSET}" -o "${TMP_TGZ}"
-  tar -xzf "${TMP_TGZ}" -C "${PIXI_HOME}/bin"
-  chmod +x "${PIXI_HOME}/bin/pixi"
-  rm -f "${TMP_TGZ}"
+  unpack "${TMP_TGZ}" pixi "${PIXI_HOME}/bin"
 fi
 
-echo "==> [6/7] Installing locked Pixi global environment (Rust, sccache, uv, ruff)"
-cp -a "${REPO_ROOT}/pixi-global/pixi.toml" "${HOME}/workspace/pixi-global/pixi.toml"
-cp -a "${REPO_ROOT}/pixi-global/pixi.lock" "${HOME}/workspace/pixi-global/pixi.lock"
-(cd "${HOME}/workspace/pixi-global" && pixi install --locked)
+echo "==> [4/7] Installing locked Pixi global environment (Rust, sccache, uv, ruff)"
+PIXI_ENV="${HOME}/workspace/pixi-global"
+for f in pixi.toml pixi.lock; do
+  if [ -e "${PIXI_ENV}/${f}" ]; then
+    # Tools that Muse added later live in these files, so a repair keeps them.
+    if [ "${REPAIR}" -eq 1 ] || cmp -s "${REPO_ROOT}/pixi-global/${f}" "${PIXI_ENV}/${f}"; then continue; fi
+    retire "${PIXI_ENV}/${f}"
+  fi
+  cp "${REPO_ROOT}/pixi-global/${f}" "${PIXI_ENV}/${f}"
+done
+# Pixi does not notice files that went missing, so build a broken environment again from the start.
+for t in cargo rustc uv ruff sccache; do
+  "${PIXI_ENV}/.pixi/envs/default/bin/${t}" --version >/dev/null 2>&1 || { rm -rf "${PIXI_ENV}/.pixi/envs/default"; break; }
+done
+(cd "${PIXI_ENV}" && pixi install --locked)
 
 # Re-source so pixi-global/.pixi/envs/default/bin and sccache are active
 # shellcheck source=/dev/null
 source "${HOME}/workspace/bin/rehydrate.sh"
 
 if [ "${SKIP_CARGO_TOOLS}" -eq 0 ]; then
-  echo "==> [7/7] Installing Rust CLI tools into persistent ${CARGO_HOME}/bin (binstall, nextest, ohmyrust, deny, machete, mutants)"
+  echo "==> [5/7] Installing Rust CLI tools into persistent ${CARGO_HOME}/bin (binstall, nextest, ohmyrust, deny, machete, mutants)"
   if [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
     if gh auth status >/dev/null 2>&1; then
       _GH_TOK="$(gh auth token 2>/dev/null || true)"
@@ -170,31 +164,69 @@ if [ "${SKIP_CARGO_TOOLS}" -eq 0 ]; then
     fi
   fi
 
-  if ! command -v cargo-binstall >/dev/null 2>&1; then
+  if ! works cargo-binstall; then
     TMP_BI="$(mktemp "${TMPDIR}/binstall.XXXXXX.tgz")"
     curl --proto '=https' --tlsv1.2 -fsSL "https://github.com/cargo-bins/cargo-binstall/releases/latest/download/cargo-binstall-x86_64-unknown-linux-musl.tgz" -o "${TMP_BI}"
-    tar -xzf "${TMP_BI}" -C "${CARGO_HOME}/bin"
-    rm -f "${TMP_BI}"
+    unpack "${TMP_BI}" cargo-binstall "${CARGO_HOME}/bin"
   fi
 
-  if ! command -v cargo-nextest >/dev/null 2>&1; then
+  if ! works cargo-nextest; then
     cargo binstall --no-confirm --disable-telemetry cargo-nextest || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-nextest
   fi
-  if ! command -v ohmyrust >/dev/null 2>&1; then
+  if ! works ohmyrust; then
     cargo binstall --no-confirm --disable-telemetry ohmyrust || env RUSTC_WRAPPER="" cargo install --locked -j 2 --git https://github.com/agnogad/ohmyrust
   fi
-  if ! command -v cargo-deny >/dev/null 2>&1; then
+  if ! works cargo-deny; then
     cargo binstall --no-confirm --disable-telemetry cargo-deny || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-deny
   fi
-  if ! command -v cargo-machete >/dev/null 2>&1; then
+  if ! works cargo-machete; then
     cargo binstall --no-confirm --disable-telemetry cargo-machete || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-machete
   fi
-  if ! command -v cargo-mutants >/dev/null 2>&1; then
+  if ! works cargo-mutants; then
     cargo binstall --no-confirm --disable-telemetry cargo-mutants || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-mutants
   fi
 else
-  echo "==> [7/7] Skipping cargo tools (--skip-cargo-tools)"
+  echo "==> [5/7] Skipping cargo tools (--skip-cargo-tools)"
 fi
 
-echo "==> Running final verification..."
+echo "==> [6/7] Installing custom skills into ~/workspace/custom-skills/"
+for name in subagent-driven-development requesting-code-review using-git-worktrees \
+  verification-before-completion show-me-your-work unslop; do
+  retire "${HOME}/workspace/custom-skills/${name}"   # replaced by beast-build in v5
+done
+rm -rf "${HOME}"/workspace/custom-skills/*.new   # left by an interrupted copy
+for skill_dir in "${REPO_ROOT}/custom-skills"/*/; do
+  name="$(basename "${skill_dir}")"
+  dst="${HOME}/workspace/custom-skills/${name}"
+  diff -rq "${skill_dir}" "${dst}" >/dev/null 2>&1 && continue
+  if [ "${REPAIR}" -eq 1 ] && [ -f "${dst}/SKILL.md" ]; then continue; fi   # Muse may have improved it
+  retire "${dst}"
+  cp -a "${skill_dir}" "${dst}.new" && mv "${dst}.new" "${dst}"
+  echo "    ${name}"
+done
+
+if [ "${SKIP_NATIVE}" -eq 0 ]; then
+  echo "==> [7/7] Installing the native files"
+  for f in IDENTITY.md SOUL.md AGENTS.md TOOLS.md; do
+    cmp -s "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}" && continue
+    if [ "${REPAIR}" -eq 1 ] && [ -s "${HOME}/${f}" ]; then continue; fi
+    retire "${HOME}/${f}"
+    cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
+  done
+  # These two hold what Muse has learned. Add our lines once and keep everything that is there.
+  for f in USER.md MEMORY.md; do
+    if [ ! -e "${HOME}/${f}" ]; then
+      cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
+    elif ! grep -q "ohmymuse" "${HOME}/${f}"; then
+      mkdir -p "${BACKUP_DIR}"; cp -a "${HOME}/${f}" "${BACKUP_DIR}/${f}"
+      { echo; sed '1,/^$/d' "${REPO_ROOT}/native-files/${f}"; } >> "${HOME}/${f}"
+      echo "    ${f}: kept yours, added the kit's lines at the end"
+    fi
+  done
+else
+  echo "==> [7/7] Skipping native files (--skip-native-files)"
+fi
+
+touch "${HOME}/workspace/.ohmymuse/done"
+echo "==> Checking the result"
 "${HOME}/workspace/bin/verify.sh"

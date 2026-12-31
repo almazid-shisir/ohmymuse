@@ -25,3 +25,12 @@ jobs:
         run: bash tests/heavy-test.sh
       - name: Install the kit twice into an empty home
         run: bash tests/install-test.sh
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Reset the computer and check that everything survives
+        run: bash tests/reset-test.sh

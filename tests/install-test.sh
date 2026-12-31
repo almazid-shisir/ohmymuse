@@ -2,7 +2,10 @@
 # Installs the kit into an empty home, runs it again, and checks that Muse's memory survives.
 set -euo pipefail
 kit="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-box="$(mktemp -d)"; trap 'rm -rf "$box"' EXIT; export HOME="$box"
+box="$(mktemp -d)"; export HOME="$box" SCCACHE_SERVER_PORT=4327
+# The build cache runs a background server. Stop ours, or it outlives the folder it writes to.
+trap '"$box/workspace/pixi-global/.pixi/envs/default/bin/sccache" --stop-server >/dev/null 2>&1; rm -rf "$box"' EXIT
+mkdir -p "$HOME/workspace"; cp -R "$kit" "$HOME/workspace/ohmymuse"; kit="$HOME/workspace/ohmymuse"
 unset CARGO_HOME RUSTUP_HOME PIXI_HOME
 # A new Muse has no Rust, so hide any Rust this machine already has.
 while cargo="$(command -v cargo)"; do

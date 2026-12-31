@@ -6,7 +6,11 @@ Claude স্পেক লেখে, Muse বানায়, GitHub পরী�
 
 Muse-কে এই লেখাটা দিন:
 
-> Clone https://github.com/almazid-shisir/ohmymuse into ~/workspace/ohmymuse and run ./scripts/bootstrap.sh. When it prints READY, ask me my name and what to call me, and write both in ~/USER.md. If it does not print READY, show me the last 20 lines.
+> Clone https://github.com/almazid-shisir/ohmymuse into ~/workspace/ohmymuse and run ./scripts/bootstrap.sh. If this computer resets before it finishes, run ~/workspace/bin/ready.sh, or the same command again. When it prints READY, ask me my name and what to call me, and write both in ~/USER.md. If it does not print READY, show me the last 20 lines.
+
+**আগে এনভায়রনমেন্ট বসে, সব `/home/hatch`-এর ভেতরে।** তাই Muse রিসেট হলেও কিছু আবার নামাতে হয় না। সেটআপের মাঝখানে রিসেট হলে যেখানে থেমেছিল সেখান থেকে চলে।
+
+প্রতিটা চ্যাটের শুরুতে Muse নিজে `~/workspace/bin/ready.sh` চালায়। কিছু হারিয়ে গেলে ঠিক করে, আর অসমাপ্ত কাজ থাকলে জানায়।
 
 আবার চালালেও সমস্যা নেই। Muse-এর মনে রাখা জিনিস (`MEMORY.md`, `USER.md`) মোছে না। বদলানো বাকি ফাইলের কপি `~/workspace/backups/`-এ থাকে।
 
@@ -47,6 +51,12 @@ It does **not** catch:
 The acceptance tests, the held-back checks and Claude's final review are there for those.
 
 `gate.yml` runs the tests from the pull request. `judge.yml` always comes from `main`, never runs code from the pull request, and reports red when a protected file changed. The usual one-file version of this needs `pull_request_target`, which [GitHub now blocks by default in public repositories](https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/).
+
+## What a reset does
+
+`tests/reset-test.sh` cuts the setup off in the middle, then starts a new machine with only the home folder kept. It checks that `ready.sh` finishes the setup, that the next reset needs no download, that Rust still builds offline, and that a deleted tool or skill comes back.
+
+Running commands and subagents do stop at a reset. Builders commit after every step that works, so `beast-build` continues from the last commit.
 
 ## Limits that are estimates
 

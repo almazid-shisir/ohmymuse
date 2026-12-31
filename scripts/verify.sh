@@ -23,16 +23,21 @@ done
 ok "$n core skills"
 
 echo "Helpers"
-for f in rehydrate.sh heavy.sh new-project.sh worktree-audit.sh; do
+for f in rehydrate.sh ready.sh heavy.sh new-project.sh worktree-audit.sh; do
   [ -x "$HOME/workspace/bin/$f" ] && ok "$f" || miss "$f"
 done
 [ "$(HEAVY_LOCK="$HOME/.cache/locks/verify.lock" "$HOME/workspace/bin/heavy.sh" echo works 2>&1)" = works ] && ok "heavy.sh runs" || miss "heavy.sh does not run"
 
 echo "Tools"
+[ -e "$HOME/workspace/.ohmymuse/done" ] || miss "setup never finished"
 for t in git gh jq cargo rustc uv bun; do
-  if command -v "$t" >/dev/null; then ok "$t $("$t" --version 2>&1 | head -1 | grep -oE '[0-9]+\.[0-9.]+' | head -1)"; else miss "$t"; fi
+  if v="$("$t" --version 2>&1)"; then ok "$t $(grep -oE '[0-9]+\.[0-9.]+' <<<"$v" | head -1)"; else miss "$t"; fi
 done
 for t in sccache ruff cargo-nextest cargo-mutants ohmyrust; do command -v "$t" >/dev/null && ok "$t" || warn "$t is missing (optional)"; done
+for t in cargo uv; do
+  p="$(command -v "$t")" || continue
+  case "$(readlink -f "$p")" in "$(readlink -f "$HOME")"/*) ;; *) warn "$t runs from $p, which a reset can wipe" ;; esac
+done
 if [ -d /opt/hatch/bin ]; then
   case ":$PATH:" in *":/opt/hatch/bin:"*"$HOME/workspace/pixi-global"*) ok "Muse's own tools come first in PATH" ;; *) warn "Muse's own tools do not come first in PATH" ;; esac
 fi
