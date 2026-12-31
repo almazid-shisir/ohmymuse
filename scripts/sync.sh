@@ -126,7 +126,7 @@ restore() { # <owner/name>
 }
 
 names() { cut -f1 "$list"; }
-running() { [ -s "$state/pid" ] && kill -0 "$(cat "$state/pid")" 2>/dev/null; }
+running() { [ -s "$state/pid" ] && tr '\0' ' ' 2>/dev/null < "/proc/$(cat "$state/pid")/cmdline" | grep 'sync\.sh loop' >/dev/null; }   # after a reset the number can belong to another program
 case "${1:-}" in
   start)
     running || { setsid "$0" loop >/dev/null 2>&1 </dev/null & echo $! > "$state/pid"; } ;;
@@ -145,7 +145,7 @@ case "${1:-}" in
     running && echo "The live save is running" || echo "The live save is NOT running. Start it with: sync.sh start" ;;
   add)
     [ -d "$w/projects/${2:-}/.git" ] || { echo "there is no project ${2:-}" >&2; exit 1; }
-    repo="$(git -C "$w/projects/$2" remote get-url origin 2>/dev/null | sed -E 's#^https?://[^/]*/##; s#^git@[^:]*:##; s#\.git$##')"
+    repo="$(git -C "$w/projects/$2" remote get-url origin 2>/dev/null | sed -E 's#\.git$##; s#^.*[/:]([^/:]+/[^/:]+)$#\1#')"
     [ -n "$repo" ] || { echo "$2 has no GitHub repository" >&2; exit 1; }
     "$0" forget "$2"; printf '%s\t%s\n' "$2" "$repo" >> "$list" ;;
   forget) awk -F'\t' -v p="${2:?which project}" '$1 != p' "$list" > "$list.new" && mv "$list.new" "$list" ;;

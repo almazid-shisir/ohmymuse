@@ -98,13 +98,14 @@ else
   ticked() { git show "$1:PROGRESS.md" 2>/dev/null | sed -nE 's/^- \[[xX]\] ([A-Za-z0-9_-]+).*/\1/p' || true; }
   want="$( { ticked "$from"; ticked HEAD; [[ "$branch" != part/* ]] || echo "${branch#part/}"; } | sort -u)"
 fi
+if [ -z "$want" ] && [[ "$branch" == check/* ]]; then echo "GREEN: this project installs and runs here. No part is built yet."; exit 0; fi
 [ -n "$want" ] || red "no acceptance test applies. Claude's spec must add tests/acceptance/<id>/run.sh, and the branch must be part/<id>."
 passed=0; elsewhere=""
 for id in $want; do
   grep -qx -- "$id" <<<"$have" || red "part $id has no acceptance test"
   echo "-- $id"
   rc=0; timeout "${ACCEPT_TIMEOUT:-600}" bash "tests/acceptance/$id/run.sh" || rc=$?
-  # 77 means "no browser on this computer". GitHub has one, so there it is a failure.
+  # 77 means "no browser on this computer". GitHub always has one, so there it is a failure.
   if [ "$rc" = 77 ] && [ -z "${GITHUB_ACTIONS:-}" ]; then elsewhere="$elsewhere $id"; continue; fi
   [ "$rc" = 0 ] || red "acceptance test failed: $id"
   passed=$((passed+1))

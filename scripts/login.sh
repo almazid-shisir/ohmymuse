@@ -12,7 +12,7 @@ state="$HOME/workspace/.ohmymuse/login"; mkdir -p "$state"
 
 github() { gh api user --jq .login 2>/dev/null; }
 context7() { command -v ctx7 >/dev/null 2>&1 && [[ "$(ctx7 whoami 2>/dev/null)" == *"Logged in"* ]]; }
-waiting() { [ -s "$state/$1.pid" ] && kill -0 "$(cat "$state/$1.pid")" 2>/dev/null; }
+waiting() { [ -s "$state/$1.pid" ] && tr '\0' ' ' 2>/dev/null < "/proc/$(cat "$state/$1.pid")/cmdline" | grep login >/dev/null; }
 
 finish() { # after GitHub is connected: git uses the login, and commits carry the user's GitHub name
   local me id; me="$(github)" || return 1; [ -n "$me" ] || return 1

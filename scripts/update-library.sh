@@ -28,6 +28,12 @@ copy() { # <target> <owner/repo> <commit> <folder in the repo> [left out...]
   [ ! -f "$work/keep.yaml" ] || mv "$work/keep.yaml" "$to/skill.yaml"
 }
 
+pick() { # <target> <owner/repo> <commit> <file...>: single files and the licence
+  local to="$out/$1" src commit="$3" f; src="$(fetch "$2" "$3")"; shift 3
+  rm -rf "$to"; mkdir -p "$to"
+  for f in LICENSE "$@"; do git -C "$src" show "$commit:$f" > "$to/$(basename "$f")"; done
+}
+
 # Workflows. Muse reads these by path, so they do not fill its list of skills.
 copy library/pstack cursor/plugins 6806285baa693aa11896f68bdb1b9d12d54ff779 pstack \
   'assets/**' 'automations/**' 'plugin.json' 'docs/guide/images/**' 'skills/statechart/scripts/test/**' \
@@ -38,6 +44,9 @@ copy library/superpowers obra/superpowers 522986dabe61efd8bee711a6ffe30df679cf61
   'using-superpowers/**' 'writing-plans/**' 'writing-skills/**'
 copy library/ai-rulebook anefzaoui/ai-rulebook 77446639b33d0d2eb952c990d43f4c13ed848109 . \
   .gitignore 'assets/**' 'kit/**' 'toolbox/**' prompts.md agents/roles/security-reviewer.md
+
+pick library/gsd gsd-build/get-shit-done bdcaab2c752d9a33a1a1ca9acf3a3c81fb991815 get-shit-done/workflows/spike.md
+pick library/ralph snarktank/ralph 6c53cb0b831ebe8739c6a003e22af14902d8b0b5 prompt.md
 
 # The owner asked for no security rules on top of the agent's own, so these lines go.
 book="$out/library/ai-rulebook"
@@ -57,6 +66,8 @@ copy custom-skills/frontend-design anthropics/skills 719bc4d770751e89b8937629f83
 copy custom-skills/vercel-react-best-practices vercel-labs/agent-skills 18e8440f8e9eebe072fe1617bf19af957e942a97 skills/react-best-practices
 copy custom-skills/supabase-postgres-best-practices supabase/agent-skills c9be0e931b7930f7d02126d04774d904c381e7d7 skills/supabase-postgres-best-practices
 copy custom-skills/e2e-testing-patterns wshobson/agents 6bd882757248cbe78282d8625b61fec169bf3045 plugins/developer-essentials/skills/e2e-testing-patterns
+copy custom-skills/find-docs upstash/context7 b289978345e11765b8e84b1875c701c222ccfee3 skills/find-docs
+copy custom-skills/bloodwright raihankhan-rk/bloodwright 3e431a4ed60d83557e316b2ceee573822008fb53 skills/bloodwright
 copy custom-skills/python-pro Jeffallan/claude-skills 2a775921812cc1621a104c29adc2a72d0d243b9d plugin/skills/python-pro
 
 [ "$out" != "$root" ] || { echo "Copied. Look at git diff, then run tests/library-test.sh."; exit 0; }

@@ -1,44 +1,95 @@
 #!/usr/bin/env bash
-# Creates a project that already passes its own code checks.
-# Usage: new-project.sh <name> <stack> [stack...]     stacks: rust python web
+# Makes a project that already passes its own checks, in a private GitHub repository of the user.
+#   new-project.sh <name> --spec <SPEC.md>              the languages come from the spec
+#   new-project.sh <name> <rust|blood|python|web>...    without a spec
+#   --local                                             without GitHub
+# Run it again at any time. A project that is already here or on GitHub is brought back and gets the new spec.
 set -euo pipefail
 export HOME="${HOME:-/home/hatch}"
-[ ! -f "$HOME/workspace/bin/rehydrate.sh" ] || source "$HOME/workspace/bin/rehydrate.sh"
+bin="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; w="$HOME/workspace"
+[ ! -f "$w/bin/rehydrate.sh" ] || source "$w/bin/rehydrate.sh"
+stop() { echo "new-project.sh: $*" >&2; exit 1; }
 
-usage() { echo "usage: new-project.sh <name> <rust|python|web> [more stacks]" >&2; exit 2; }
-[ "$#" -ge 2 ] || usage
-name="$1"; shift
-[[ "$name" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "name: use small letters, numbers and - only" >&2; exit 2; }
-for s in "$@"; do case "$s" in rust|python|web) ;; *) usage ;; esac; done
+name=""; spec=""; github=1; stacks=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -h|--help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    --spec) spec="${2:?--spec needs a file}"; shift ;;
+    --local) github=0 ;;
+    rust|blood|python|web) [ -n "$name" ] && stacks+=("$1") || name="$1" ;;
+    -*) stop "unknown option $1. See --help" ;;
+    *) [ -z "$name" ] || stop "unknown language $1. Use rust, blood, python or web"; name="$1" ;;
+  esac; shift
+done
+[[ "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || stop "give a name of small letters, digits and -, like orders-desk"
+if [ -n "$spec" ]; then
+  "$bin/spec.py" check "$spec"
+  [ "${#stacks[@]}" -gt 0 ] || read -ra stacks <<<"$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import spec; print(*spec.read(open(sys.argv[2], encoding="utf-8").read()).stacks)' "$bin" "$spec")"
+fi
+[ "${#stacks[@]}" -gt 0 ] || stop "say what it is built with: rust, blood, python or web"
 
-tpl="${OHMYMUSE_TEMPLATE:-$HOME/workspace/project-template}"
-dir="$HOME/workspace/projects/$name"
-[ ! -e "$dir" ] || { echo "$dir already exists" >&2; exit 1; }
-mkdir -p "$dir"; cd "$dir"; git init -q -b main
+dir="$w/projects/$name"; repo=""
+if [ "$github" = 1 ]; then
+  me="$(gh api user --jq .login 2>/dev/null || true)"
+  if [ -z "$me" ]; then
+    "$bin/login.sh"; echo "GitHub is not connected yet. Show the user this link and code, and run the same command again when they are done."; exit 3
+  fi
+  repo="$me/$name"
+fi
+taken() { [ -n "$(git ls-remote --heads "${SYNC_HOST:-https://github.com}/$repo" 2>/dev/null)" ]; }
+if [ ! -e "$dir" ] && [ -n "$repo" ] && taken; then
+  [[ "$(gh api "repos/$repo" --jq '.topics | join(" ")')" == *ohmymuse* ]] || stop "you already have another project $repo on GitHub. Choose another name"
+  "$bin/sync.sh" restore "$repo"
+fi
+if [ -e "$dir" ]; then
+  [ -z "$spec" ] || "$bin/spec.py" save "$spec" "$name"
+  [ -z "$repo" ] || "$bin/sync.sh" start
+  echo "The project is in $dir"; exit 0
+fi
 
-cp -R "$tpl/.github" "$tpl/tools" "$tpl/tests" "$tpl/PROGRESS.md" "$tpl/MISTAKES.md" .
-sed "s/<project>/$name/" "$tpl/SPEC.md" > SPEC.md
-cp "$tpl/gitignore" .gitignore
-for s in "$@"; do
-  cp -R "$tpl/stacks/$s" "$s"
+tpl="$w/project-template"; new="$w/projects/.new-$name"
+mkdir -p "$w/projects"; rm -rf "$new"; trap 'rm -rf "$new"' EXIT
+git init -q -b main "$new"; cd "$new"
+cp -R "$tpl/.github" "$tpl/tools" "$tpl/PROGRESS.md" "$tpl/MISTAKES.md" .
+cp "$tpl/gitignore" .gitignore; cp "$tpl/gitattributes" .gitattributes
+for s in "${stacks[@]}"; do
   case "$s" in
-    rust)   (cd rust && cargo generate-lockfile -q) ;;
-    python) (cd python && uv lock -q) ;;
-    web)    (cd web && bun add --silent --dev typescript @types/bun) ;;
+    rust)   # ohmyrust makes the workspace. Each part of a spec gets its own crate in rust/crates/.
+      ohmyrust new workspace "$name" >/dev/null; mv "$name" rust
+      sed -i 's#^members = .*#members = ["crates/*"]#' rust/Cargo.toml
+      sed -i 's#^\.ohmyrust/$#.ohmyrust/receipt.json#' rust/.gitignore
+      printf '# GitHub uses the same Rust as the computer this project was made on.\n[toolchain]\nchannel = "%s"\nprofile = "minimal"\ncomponents = ["rustfmt", "clippy"]\n' \
+        "$(rustc --version | cut -d' ' -f2)" > rust/rust-toolchain.toml
+      (cd rust && cargo generate-lockfile -q) ;;
+    blood)  # each part gets its own package in blood/
+      blood new blood --workspace >/dev/null
+      (cd blood && blood new app >/dev/null && sed -i 's/members: \[\]/members: ["app"]/' workspace.blood \
+        && blood toolchain use "$(blood --version | grep -oE '[0-9]+(\.[0-9]+)+' | sed -n 1p)" >/dev/null) ;;
+    python) cp -R "$tpl/stacks/python" python; (cd python && uv lock -q) ;;
+    web)    cp -R "$tpl/stacks/web" web; (cd web && bun add --silent --dev typescript @types/bun) ;;
   esac
 done
-
+number() { "$1" --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | sed -n 1p || true; }
+for t in ohmyrust playwright blood; do   # GitHub installs the versions that this computer has
+  v="$(number "$t")"; [ -z "$v" ] || sed -i "s/^$t=.*/$t=$v/" tools/versions
+done
+if [ -n "$spec" ]; then python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import pathlib, spec; spec.write(spec.read(open(sys.argv[2], encoding="utf-8").read()), pathlib.Path("."))' "$bin" "$spec"
+else sed "s/<name of the product>/$name/" "$tpl/SPEC.md" > SPEC.md; cp "$tpl/REVIEW.md" .; fi
 git config user.name >/dev/null || git config user.name "Muse"
-git config user.email >/dev/null || git config user.email "muse@local.invalid"
-git add -A
-git commit -q -m "chore: start $name"
-git config core.hooksPath tools/hooks   # from here on git refuses commits to main, locked files and secrets
-echo "Created $dir"
-cat <<'NEXT'
-Next:
-1. Push main to GitHub. Only this first push may go straight to main.
-2. Ask the user to lock main: ~/workspace/bin/lock.sh on
-3. Prove the lock: ~/workspace/bin/lock.sh test
-4. Put Claude's SPEC.md and tests/acceptance/ on a branch spec/<name> and open a pull request. The user merges it.
-5. Load the beast-build skill.
-NEXT
+git config user.email >/dev/null || git config user.email "muse@ohmymuse.invalid"
+git add -A; git commit -q -m "chore: start $name"
+git config core.hooksPath tools/hooks   # from here on git refuses changes to the spec, its tests and the judge
+git switch -q -c "build/$name"
+trap - EXIT; mv "$new" "$dir"; cd "$dir"
+
+if [ -n "$repo" ]; then
+  if ! gh api "repos/$repo" >/dev/null 2>&1; then
+    gh api user/repos -f name="$name" -F private=true -f description="Built by Muse from a spec by Claude" >/dev/null
+  fi
+  gh api -X PUT "repos/$repo/topics" -f 'names[]=ohmymuse' >/dev/null
+  git remote add origin "${SYNC_HOST:-https://github.com}/$repo"
+  git push -q -u origin main "build/$name"
+  "$bin/sync.sh" add "$name"; "$bin/sync.sh" start
+  echo "Private repository: https://github.com/$repo"
+fi
+echo "The project is in $dir, on the branch build/$name"

@@ -17,6 +17,11 @@ ruff = "*"
 openssl = "*"
 pkg-config = "*"
 cargo-audit = "*"
+cargo-binstall = "*"
+cargo-deny = "*"
+cargo-machete = "*"
+cargo-mutants = "*"
+cargo-nextest = "*"
 
 # browser: the libraries and fonts Chromium needs. workspace/bin/chromium uses them.
 [feature.browser.dependencies]

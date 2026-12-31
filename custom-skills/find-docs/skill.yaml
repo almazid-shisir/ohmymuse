@@ -1,0 +1,12 @@
+name: find-docs
+version: "0.13.10"
+description: "Read the current documentation of any library, framework or tool with the Context7 command ctx7. Use before writing code against a library, and whenever an API, option or version is not certain."
+triggers:
+  - "documentation"
+  - "API reference"
+  - "how do I use this library"
+  - "context7"
+  - "ctx7"
+exclusions:
+  - "the project's own code"
+entrypoint: SKILL.md

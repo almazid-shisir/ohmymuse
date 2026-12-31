@@ -26,8 +26,11 @@ for t in "${want[@]}"; do
       dir="$HOME/workspace/pixi-global"
       if [ "$again" = 1 ] && grep -qE "^\"?${name%%[<>=]*}\"? *=" "$dir/pixi.toml"; then continue; fi
       (cd "$dir" && pixi add -q "$name") ;;
-    npm)   (cd "$HOME/workspace/node-tools" && { [ "$again" = 0 ] || [ ! -d "node_modules/${name%@*}" ]; } && npm install --no-audit --no-fund --loglevel=error "$name" >/dev/null || [ "$again" = 1 ]) ;;
-    cargo) cargo binstall --no-confirm --disable-telemetry --log-level warn "$name" || env RUSTC_WRAPPER="" cargo install --locked -j 2 "$name" ;;
+    npm)
+      rest="${name:1}"; dir="$HOME/workspace/node-tools"   # the name without its version: @scope/tool@1.2 -> @scope/tool
+      if [ "$again" = 1 ] && [ -d "$dir/node_modules/${name:0:1}${rest%%@*}" ]; then continue; fi
+      (cd "$dir" && npm install --no-audit --no-fund --loglevel=error "$name" >/dev/null) ;;
+    cargo) cargo binstall --no-confirm --disable-telemetry --log-level error "$name" || env RUSTC_WRAPPER="" cargo install --locked -j 2 "$name" ;;
     uv)    uv tool install -q "$name" ;;
     *) echo "add-tool.sh: unknown source $from. Use pixi, npm, cargo or uv." >&2; bad=1; continue ;;
   esac

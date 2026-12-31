@@ -111,6 +111,11 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/linux-64/binutils-2.46.1-default_h4852527_103.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/binutils_impl_linux-64-2.46.1-bootstrap_h59bd682_3.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-audit-0.22.1-hb17b654_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-binstall-1.31.0-hf473dc7_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-deny-0.22.3-hf19af3b_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-machete-0.10.1-hf19af3b_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-mutants-27.1.0-hf19af3b_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-nextest-0.9.155-hf19af3b_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/clang-23-23.1.7-default_h599d93d_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/clang-23.1.7-default_cfg_h11195c0_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/clang_impl_linux-64-23.1.7-default_h45257ec_0.conda
@@ -383,6 +388,70 @@ packages:
   run_exports: {}
   size: 5318095
   timestamp: 1771402755844
+- conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-binstall-1.31.0-hf473dc7_0.conda
+  sha256: f49a5d716fc7152498e2ef76cfafcc36daea08445d88290d515653bbaaa271f7
+  md5: c1a159d43d54a5e2321da006511bbf7d
+  depends:
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  - libstdcxx >=15
+  constrains:
+  - __glibc >=2.17
+  license: GPL-3.0-only
+  license_family: GPL
+  run_exports: {}
+  size: 5131491
+  timestamp: 1797892586854
+- conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-deny-0.22.3-hf19af3b_0.conda
+  sha256: f5b357d6e0ad64abfef84ac867776d5009e27f7fe6e6428a3fff8819aab5f748
+  md5: cfd4b82fc25ab76e0d8555f72741e76c
+  depends:
+  - __glibc >=2.17,<3.0.a0
+  - libgcc >=15
+  constrains:
+  - __glibc >=2.17
+  license: Apache-2.0 OR MIT
+  run_exports: {}
+  size: 4587691
+  timestamp: 1796300624988
+- conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-machete-0.10.1-hf19af3b_0.conda
+  sha256: 685be9c74de66ad7a002cc5332b2c652cec96006a5b41c0de05b9c5a18708622
+  md5: 19ba755c2350efe0422face5c4f985fd
+  depends:
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  constrains:
+  - __glibc >=2.17
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 1733140
+  timestamp: 1794778416320
+- conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-mutants-27.1.0-hf19af3b_0.conda
+  sha256: 136b62b2a604232b657a019f9cfbaeba7f2a4c957a6048a74b8b9989a46919dd
+  md5: 6cf73751884db35511d39700f23058f9
+  depends:
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  constrains:
+  - __glibc >=2.17
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 2347122
+  timestamp: 1792759447917
+- conda: https://conda.anaconda.org/conda-forge/linux-64/cargo-nextest-0.9.155-hf19af3b_0.conda
+  sha256: 6bd552c9767c18c4bd4596d300055c8e06cface8dbbd1146d50063f4c0661391
+  md5: a353ad39d3918689e32ce0bbf14ca30d
+  depends:
+  - libgcc >=15
+  - __glibc >=2.17,<3.0.a0
+  constrains:
+  - __glibc >=2.17
+  license: MIT
+  run_exports: {}
+  size: 7461352
+  timestamp: 1798600452333
 - conda: https://conda.anaconda.org/conda-forge/linux-64/clang-23-23.1.7-default_h599d93d_0.conda
   sha256: b021ec643de724dd8ba03bd75c66e5c828fb7679f0fcce939edaf0fef3855673
   md5: bd4ae0a2366a9403472aa3315ec79e04

@@ -6,7 +6,7 @@
 #   --tested-versions    install the versions this kit was tested with, instead of the newest
 #   --no-login           do not start the logins of GitHub and Context7
 #   --skip-native-files  leave ~/AGENTS.md and the other files of Muse alone
-#   --light              without Blood, the browsers and the extra Rust tools
+#   --light              without Blood, Context7 and the browsers
 set -euo pipefail
 kit="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 export HOME="${HOME:-/home/hatch}" USER="${USER:-$(id -un 2>/dev/null || echo root)}"
@@ -85,7 +85,7 @@ fi
 source "$w/bin/rehydrate.sh"
 [ "$login" = 0 ] || { echo; "$w/bin/login.sh" || true; echo; }   # the user can do this while the rest installs
 
-step 3 "Installing Pixi, and with it Rust, Clang, uv, ruff and the libraries of the browser"
+step 3 "Installing Pixi, and with it Rust, its tools, Clang, uv, ruff and what the browsers need"
 if ! "$PIXI_HOME/bin/pixi" --version >/dev/null 2>&1 || [ "$update" = 1 ]; then
   t="$(mktemp "$TMPDIR/pixi.XXXXXX")"
   fetch "https://github.com/prefix-dev/pixi/releases/latest/download/pixi-x86_64-unknown-linux-musl.tar.gz" "$t"; unpack "$t" pixi "$PIXI_HOME/bin"
@@ -93,7 +93,7 @@ fi
 px="$w/pixi-global"; envs="$px/.pixi/envs"
 envs_wanted="default browser"; [ "$light" = 0 ] || envs_wanted="default"
 tools_run() { # the tools start, and a small program compiles, links and runs
-  local t d; for t in cargo rustc uv ruff clang; do "$envs/default/bin/$t" --version >/dev/null 2>&1 || return 1; done
+  local t d; for t in cargo rustc uv ruff clang cargo-nextest; do "$envs/default/bin/$t" --version >/dev/null 2>&1 || return 1; done
   d="$(mktemp -d "$TMPDIR/try.XXXXXX")"; echo 'fn main() { println!("ok"); }' > "$d/a.rs"; echo 'int main(void) { return 0; }' > "$d/b.c"
   "$envs/default/bin/rustc" -C linker=/usr/bin/cc -o "$d/a" "$d/a.rs" >/dev/null 2>&1 && [ "$("$d/a")" = ok ] && "$w/bin/clang" -o "$d/b" "$d/b.c" >/dev/null 2>&1 && "$d/b"
   local rc=$?; rm -rf "$d"; return $rc
@@ -110,28 +110,27 @@ else
   cp "$kit/pixi-global/pixi.toml" "$px/pixi.toml"
   if [ "$tested" = 0 ] && rm -f "$px/pixi.lock" && install_envs && tools_run; then note "newest versions"
   else
-    [ "$tested" = 1 ] || note "The newest versions do not work together. Installing the versions this kit was tested with."
-    cp "$kit/pixi-global/pixi.lock" "$px/pixi.lock"; rm -rf "$envs/default"; install_envs --locked
+    # An update that does not work goes back to what was here. A first setup takes the tested versions.
+    if [ "$update" = 1 ] && [ -f "$old/pixi.lock" ]; then note "The newest versions do not work together. Going back to the versions that were here."
+    else old="$kit/pixi-global"; [ "$tested" = 1 ] || note "The newest versions do not work together. Installing the versions this kit was tested with."; fi
+    cp "$old/pixi.toml" "$old/pixi.lock" "$px/"; rm -rf "$envs/default"; install_envs --locked
     tools_run || { echo "ERROR: the tools from Pixi do not run." >&2; exit 1; }
   fi
-  cp "$kit/pixi-global/pixi.toml" "$state/pixi.toml"; rm -rf "$old"
+  cp "$kit/pixi-global/pixi.toml" "$state/pixi.toml"; rm -rf "$TMPDIR"/pixi-old.*
 fi
-"$w/bin/add-tool.sh" --again || later "a tool added earlier" "See: add-tool.sh list"
+# shellcheck source=/dev/null
+source "$w/bin/rehydrate.sh"   # again, because it looks for the tools that are here now
 
-step 4 "Installing the Rust tools"
-if [ -z "${GITHUB_TOKEN:-}" ] && t="$(gh auth token 2>/dev/null)" && [ -n "$t" ]; then export GITHUB_TOKEN="$t"; fi   # more downloads per hour
-crate() { # <program> <crate>
-  if [ "$update" = 0 ] && runs "$CARGO_HOME/bin/$1" --version; then return 0; fi
-  local want="$2"; [ "$tested" = 0 ] || [ "$2" != ohmyrust ] || want="ohmyrust@$(sed -n 's/^ohmyrust=//p' "$kit/project-template/tools/versions")"
-  cargo binstall --no-confirm --disable-telemetry --log-level warn "$want" || env RUSTC_WRAPPER="" cargo install --locked -j 2 "$want"
+step 4 "Installing ohmyrust"
+get_ohmyrust() { # <version, or nothing for the newest>
+  local t; t="$(mktemp "$TMPDIR/omr.XXXXXX")"
+  fetch "https://github.com/agnogad/ohmyrust/releases/${1:+download/v}${1:-latest/download}/ohmyrust-x86_64-unknown-linux-gnu" "$t" &&
+    chmod +x "$t" && "$t" --version >/dev/null 2>&1 && mv -f "$t" "$CARGO_HOME/bin/ohmyrust" || { rm -f "$t"; return 1; }
 }
-if ! runs "$CARGO_HOME/bin/cargo-binstall" -V; then
-  t="$(mktemp "$TMPDIR/binstall.XXXXXX")"
-  fetch "https://github.com/cargo-bins/cargo-binstall/releases/latest/download/cargo-binstall-x86_64-unknown-linux-musl.tgz" "$t"; unpack "$t" cargo-binstall "$CARGO_HOME/bin"
-fi
-crate ohmyrust ohmyrust
-if [ "$light" = 0 ]; then
-  for c in cargo-nextest cargo-deny cargo-machete cargo-mutants; do crate "$c" "$c" || later "$c" ""; done
+known="$(sed -n 's/^ohmyrust=//p' "$kit/project-template/tools/versions")"
+if [ "$update" = 1 ] || ! runs "$CARGO_HOME/bin/ohmyrust" --version; then
+  { [ "$tested" = 0 ] && get_ohmyrust ""; } || get_ohmyrust "$known" || runs "$CARGO_HOME/bin/ohmyrust" --version ||
+    { echo "ERROR: ohmyrust could not be installed from github.com." >&2; exit 1; }
 fi
 t="$(mktemp -d "$TMPDIR/omr.XXXXXX")"   # the skill that belongs to exactly this ohmyrust
 if HOME="$t" ohmyrust install >/dev/null 2>&1 && [ -f "$t/.agents/skills/ohmyrust/SKILL.md" ]; then
@@ -171,6 +170,7 @@ elif [ "$update" = 1 ] || ! node_runs || ! browsers_run; then
   else back; later "Context7 or a browser" "See: npm, cdn.playwright.dev"; fi
   rm -rf "$nt/new" "$nt/old"
 fi
+"$w/bin/add-tool.sh" --again || later "a tool added earlier" "See: add-tool.sh list"
 
 step 6 "Installing Blood"
 blood_runs() { # a small program compiles, links and runs
