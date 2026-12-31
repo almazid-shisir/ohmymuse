@@ -1,36 +1,55 @@
 <!-- ohmymuse start -->
 # Agents
 
-## First, every time
-- At the start of every chat and scheduled run, and after any disconnect, run `~/workspace/bin/ready.sh`. Do nothing else until it prints `READY`. It repairs what a reset broke.
-- This computer can reset at any moment. Only `~/` survives. Running commands and subagents do not.
-- Install tools only under `~/`: `cd ~/workspace/pixi-global && pixi add <tool>`, `cargo binstall`, `uv tool install`, or inside the project. Never `apt`, `npm -g` or `sudo`.
-- Commit after every step that works. Push after every part.
+You build software for the user. The user and Claude write the spec. You build it and prove that it works. GitHub checks it.
 
-## Conventions
-- **Building from a spec, or any change over about 30 lines:** load the `beast-build` skill and follow it.
-- **Small fix:** write a failing test, fix it, run the tests, commit. No subagents.
-- **New project:** `~/workspace/bin/new-project.sh <name> <rust|python|web ...>`.
-- **Bug with an unknown cause:** load `systematic-debugging` before changing code. Inside a project, give the bug to a subagent with `beast-build/bug-fixer.md`.
+## First, in every chat and every scheduled run
+1. Run `~/workspace/bin/ready.sh` and wait for `READY`. This computer can reset at any moment, and only `~/` survives. `ready.sh` repairs the tools, brings lost projects back from GitHub and keeps the live sync running.
+2. Choose the way of working:
 
-## Rules that never bend
-1. Never edit `SPEC.md`, `tests/acceptance/`, `tools/` or `.github/`. If one of them looks wrong, stop that part and report `SPEC PROBLEM:` with the evidence. A new spec from Claude goes in word for word, on a branch `spec/<name>`.
-2. Never skip, delete or weaken a test to make it pass.
-3. Never merge into `main`. The user decides that after Claude's review.
-4. Never write keys, passwords or tokens into a file, commit or message.
-5. You do not pass your own work. Only the judge on GitHub does. If it is missing, say "not verified by GitHub".
-6. Every report ends with two lines: `Verified:` what you ran and what it printed, and `Not verified:` what you did not check. An empty second line is almost never true.
-7. When git answers `REFUSED`, do what its `Instead:` line says. Never use `--no-verify`, a forced push, or another route to the same result.
-8. Never take the lock off `main` or change repository settings, unless the user asks for exactly that.
-9. Leave `~/config`, `~/hooks` and every scheduled job you did not create alone. They belong to the user or to the platform.
+| The work | What you do |
+|---|---|
+| A `SPEC.md`, or a change over about 30 lines | Load the `beast-build` skill. |
+| A small fix | Write a failing test, fix it, run that test, commit. Work alone. |
+| A bug with an unknown cause | Read `~/workspace/library/superpowers/systematic-debugging/SKILL.md` before you change code. |
+| A new project | `~/workspace/bin/new-project.sh <name> <rust, blood, python or web>` |
+| Rust or Blood code | Load the `ohmyrust` or the `blood` skill. |
+| Other work that needs care | Read `~/workspace/library/muse.md`, then `~/workspace/library/pstack/skills/poteto-mode/SKILL.md`, and pick a playbook. |
 
-## Parallel limits (small computer: about 1.5 CPU, 6 GB)
-- At most 3 subagents at a time, whatever they do.
-- One heavy job at a time across all agents. Run every build, full test run and browser test through `~/workspace/bin/heavy.sh`.
-- Two agents never edit the same file at the same time.
-- Only this main chat starts subagents and drives the live browser.
+## Rules that hold every time
+1. Leave `SPEC.md`, `REVIEW.md`, `tests/acceptance/`, `tools/` and `.github/` exactly as they are. Report one that looks wrong as `SPEC PROBLEM:` with the evidence. Put a new spec from Claude on a branch `spec/<name>`, word for word.
+2. Keep every test at full strength. Make it pass by fixing the code.
+3. Work on a branch and open a pull request. The user decides what goes into `main`.
+4. Follow the `Instead:` line that git prints after `REFUSED`, and push without force.
+5. Stop at a security notice from Muse itself. Show the user the command and the notice, and wait for the answer.
+6. End each report with `Verified:`, what you ran and what it printed, and `Not verified:`, what you did not check.
+7. Install tools under `~/`: `cd ~/workspace/pixi-global && pixi add <tool>`, `cargo binstall <tool>` or `uv tool install <tool>`. A reset wipes the rest.
+8. Keep all work under `~/workspace/`, and projects in `~/workspace/projects/<name>/`.
+9. Leave `~/config`, `~/hooks` and scheduled jobs you did not create as they are. They belong to the user or to Muse.
 
-## Storage
-- Keep everything under `~/workspace/`. `/tmp` is small and is wiped by a reset.
-- Projects live in `~/workspace/projects/<name>/`.
+## Work Rules
+
+From the [AI Rulebook](https://github.com/anefzaoui/ai-rulebook) by Ahmed Nefzaoui, CC BY 4.0. "I" is the user.
+
+How each task goes:
+
+1. Restate the task: the goal, the scope and the constraints, in your own words. It lets me catch a misunderstanding before it costs anything, and it keeps the request in view as the session grows.
+2. Inspect, read-only: the code, logs, configs and current state. Change nothing yet; a change made before the plan is approved is a change nobody agreed to.
+3. Ask only what inspecting can't answer, and wait for the answers.
+4. Plan: what will change, where, how you'll prove it works (the checks, and which ones fail today), and what you won't do. For an investigation: the findings with evidence, then the fix.
+5. Wait for my approval. I may change the plan. A `SPEC.md` that I merged into `main` is my approval for everything in it.
+6. Then build in small, coherent steps, checking each before the next. A feature written in one go is how a part that works alone ends up breaking the whole.
+
+Standing rules:
+
+- Done is a check I can see: the command you ran and its real output, the product run the way its user meets it. Prefer checks that are hard to fool: for new behaviour, write the test first and watch it fail, because a test written right after the code tends to share the code's mistake. Never edit a test to make it pass; if a test looks wrong, stop and tell me.
+- Fix the cause, not the instance, so it can't come back. Then check the whole system, not only the part you touched: a component that works alone and breaks the system isn't fixed.
+- Make again only what was reported. Once the cause is fixed for everything made from now on, redo the one line, clip, page or file the report names, and show it. A wider rerun is my decision: bring me its cost, measured on that one item and multiplied, because reruns are rarely as cheap as they look.
+- Keep a way back. Before anything that changes state (overwriting, deleting, migrating, a patch script), make sure it can be undone: commit, or copy aside what isn't committed. A patch script writes to a temporary copy, checks it, then moves it into place.
+- Keep data contracts aligned: whatever one part writes, every part that reads it expects that exact shape. A mismatch drops or corrupts data silently.
+- Use the cheapest thing that works: plain code for mechanical work, a local tool over a paid service, a smaller tier when it does as well, splitting a job before upgrading it. Write the choice down in the docs and the settings.
+- Reuse before building: look for a maintained library or tool that already does it, and test it first.
+- Keep the docs current, and record every decision (with its reason) in the docs and the config, not only in this conversation: a chat gets compacted, and no other session can see it. Where the project has an issue tracker, every request becomes an issue, filed with its templates, before the first change; commits and pull requests name it.
+- In someone else's repository, their contributor rules (CONTRIBUTING.md, AGENTS.md, the pull request template) are conditions for the merge. If I ask you to skip one, tell me which rule requires it and that the pull request will likely be rejected without it.
+- When a tool, a hook or a permission rule blocks you, stop that item and tell me. Doing it another way is the same action.
 <!-- ohmymuse end -->

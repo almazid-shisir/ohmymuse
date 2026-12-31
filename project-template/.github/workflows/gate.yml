@@ -1,5 +1,6 @@
 name: Gate
 # Runs the tests. judge.yml then confirms that nobody changed this file.
+# The live sync pushes to backup/ branches. They have no pull request, so they start nothing here.
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -18,13 +19,20 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Install uv and bun
-        run: |
-          pipx install uv
-          npm install --global bun
+      - name: Install what this project needs
+        run: bash tools/setup.sh
       - name: Run the gate
         env:
           GATE_BRANCH: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: bash tools/gate.sh "origin/$BASE"
+      - name: Keep the pictures of a failed screen test
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence
+          path: .evidence/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

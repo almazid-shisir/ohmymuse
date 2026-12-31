@@ -1,6 +1,6 @@
 name: beast-build
-version: "0.1.0"
-description: "Build a project or feature from SPEC.md with up to 3 parallel subagents, wave by wave, with GitHub as the judge. Use when the user hands over a SPEC.md or asks to build, continue or resume a spec."
+version: "0.2.0"
+description: "Build a project or feature from SPEC.md with 6 to 10 parallel subagents, wave by wave, with GitHub as the judge. Use when the user hands over a SPEC.md or asks to build, continue or resume a spec."
 triggers:
   - "build from spec"
   - "SPEC.md"

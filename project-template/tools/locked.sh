@@ -6,7 +6,7 @@
 set -euo pipefail
 main="${1:?main ref}"; head="${2:?head ref}"
 judge=(.github tools)
-spec=(SPEC.md tests/acceptance)
+spec=(SPEC.md REVIEW.md tests/acceptance)
 
 base="$(git merge-base "$main" "$head")"
 judge_changed="$(git diff --name-only --no-renames "$base" "$head" -- "${judge[@]}")"

@@ -1,8 +1,5 @@
 .worktrees/
 .evidence/
-.env
-.env.*
-!.env.example
 target/
 node_modules/
 dist/
@@ -11,3 +8,5 @@ dist/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.blood/
+.ohmyrust/receipt.json

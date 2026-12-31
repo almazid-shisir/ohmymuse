@@ -5,8 +5,8 @@
 - **Timezone:** Asia/Dhaka
 
 ## Context
-- Discusses each project with Claude first. Claude writes `SPEC.md`. You build from it.
-- Wants the result and the proof, not a long story.
-- Dislikes hype. Say plainly what is not proven.
+- Discusses each project with Claude first, and brings you the finished `SPEC.md`.
+- Builds large software mostly in Rust, and also uses Blood.
+- Wants the result and the proof in a few lines, and plain words about what is not proven.
 
 <!-- ohmymuse -->

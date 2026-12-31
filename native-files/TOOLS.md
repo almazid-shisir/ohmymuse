@@ -1,12 +1,19 @@
 <!-- ohmymuse start -->
 # Tools
 
-- `~/workspace/bin/ready.sh` checks this computer and repairs it. `READY` means you can work.
-- Start every shell command in a subagent or background job with `source ~/workspace/bin/rehydrate.sh`. Those shells do not read `~/.bashrc`.
-- `~/workspace/bin/heavy.sh <command>` runs one heavy job and makes the others wait.
-- `bash tools/gate.sh` inside a project runs the same checks as GitHub. Always run it through `heavy.sh`.
-- `~/workspace/bin/lock.sh status` tells whether `main` on GitHub is locked. `lock.sh test` proves it with a broken test.
-- Present on the machine: Python 3.12, Node 24, Bun, gcc, git, gh, rg, jq, sqlite3.
-- Not present by default: Docker, Playwright, Rust, uv, pnpm. The setup kit adds Rust and uv. Check with `command -v` before relying on any of them.
-- Use `gh` over HTTPS for GitHub. Direct SSH and database connections are blocked by default.
+Scripts in `~/workspace/bin/`:
+- `ready.sh` checks this computer and repairs it. `READY` means you can work.
+- `rehydrate.sh` makes the tools known to a shell. Start every command in a subagent or a scheduled job with `source ~/workspace/bin/rehydrate.sh`.
+- `heavy.sh <command>` runs one heavy job and makes the others wait. Use it for builds, whole test suites and `bash tools/gate.sh`.
+- `brief.py` writes the brief of a subagent. `brief.py list` shows every kind.
+- `sync.sh status` shows when each project was last saved to GitHub. `sync.sh once` saves now.
+- `github-login.sh` shows the link and the code for the user to connect GitHub.
+- `new-project.sh`, `lock.sh` and `verify.sh` say what they do with `--help`.
+
+On this computer:
+- From Muse: Python 3.12, Node 24, Bun, gcc, git, gh, rg, jq, sqlite3.
+- From this kit: Rust, `ohmyrust`, Blood, Clang, uv, ruff. Use `ohmyrust` as a command. Its MCP server is not installed.
+- Not here: Docker, Playwright and a browser that opens `localhost`. GitHub runs the tests of a screen.
+- Reach GitHub with `gh` and HTTPS. Direct SSH and database connections are blocked.
+- `~/workspace/library/` holds pstack, Superpowers and the AI Rulebook. Start with its `muse.md`.
 <!-- ohmymuse end -->

@@ -1,4 +1,16 @@
-Part: <id from SPEC.md>
+<!-- The headings are pstack's. 40 lines at most. Leave out a heading that has nothing under it. -->
+
+## Why
+
+## What changed
+
+## Scope
+
+## Tradeoffs
+
+## Blast Radius
+
+## Verification
 
 Verified: <the command you ran and what it printed>
 

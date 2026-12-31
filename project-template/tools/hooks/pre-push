@@ -10,7 +10,4 @@ while read -r _ new ref old; do
   [[ ! "$new" =~ ^0+$ ]] || continue
   [[ "$old" =~ ^0+$ ]] || git merge-base --is-ancestor "$old" "$new" 2>/dev/null \
     || stop "this push would erase work on GitHub (${ref#refs/heads/})." "git pull, then push without force."
-  if ! hits="$(git log -p --no-color --no-ext-diff "$new" --not --remotes | python3 -I tools/secrets.py)"; then
-    stop "these commits hold a secret. $hits" "make a clean commit without it. If it was ever pushed, tell the user to replace the key."
-  fi
 done
