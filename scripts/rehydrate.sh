@@ -51,5 +51,6 @@ export BROWSER_PATH="${_w}/bin/chromium"
 export PLAYWRIGHT_MCP_EXECUTABLE_PATH="${BROWSER_PATH}"
 export CTX7_TELEMETRY_DISABLED="1"
 export NPM_CONFIG_UPDATE_NOTIFIER="false"
+export GIT_TERMINAL_PROMPT="0"   # git says what is wrong, and never waits for a password that nobody types
 
 unset _w _env _d

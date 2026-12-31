@@ -17,7 +17,7 @@ The method is other people's: Autopilot-full from pstack by Lauren Tan, the brie
    - `~/workspace/library/pstack/skills/poteto-mode/playbooks/autopilot-full.md`: the playbook
    - `~/workspace/library/ai-rulebook/agents/roles/coordinator.md`: your own row
    - `~/workspace/library/ralph/prompt.md`: the loop
-4. Make the build go on without this chat, a reset or not. Do this once per project, with [go-on.md](go-on.md) as the text:
+4. Make the build go on without this chat, a reset or not. Look which of these two is there already, and add what is missing, with [go-on.md](go-on.md) as the text:
    - **The hook:** `hooks.add` with the id `ohmymuse-keep-going`, `poll_interval_secs` 60, the content of `~/workspace/bin/keep-going.sh` as `script` and the text as `prompt`. Then `hooks.dry_run`, then `hooks.enable`. One hook serves every project.
    - **The hourly job:** one scheduled job with the title `Go on with <project>` and the same text.
 
@@ -43,6 +43,7 @@ Repeat this until `next.py` prints `FINISHED`:
 - After each wave: what works now, and what is next. One short message.
 - At the end: what works, what is not verified, and the link of the pull request. The merge into `main` is theirs. Remove the hourly job, and the hook when no other project is being built.
 - When they say stop: `~/workspace/bin/next.py pause <project>`. When they say go on: `~/workspace/bin/next.py go <project>`.
+- When they want more or fewer agents at the same time: `~/workspace/bin/next.py agents <number>`. 10 is the most.
 
 ## 5. Hold for the user
 Ask before a step that costs money, deletes real data, or needs an account the user has not connected.

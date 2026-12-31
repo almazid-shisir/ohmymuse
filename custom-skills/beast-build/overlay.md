@@ -9,6 +9,10 @@ This computer and this project
 - Run builds, whole test suites and load tests through `~/workspace/bin/heavy.sh <command>`. It lets one
   heavy job run at a time: the computer has about 1.5 CPU and 6 GB for all agents together.
 - Test the area you changed here. The gate runs every check on your part afterwards.
+- When a build is killed for lack of memory (SIGKILL, exit 137), run it once more with
+  `CARGO_BUILD_JOBS=1`. When it still does not fit, leave it to GitHub: commit, name it under
+  `Not verified:` with the words "does not fit on this computer", and give your verdict on the rest.
+  GitHub runs every test of the part, and its log goes to the next agent.
 - Commit after every step that works. This computer can reset at any moment. Your folder is also saved
   to GitHub about once a minute, on its own.
 - The lead's script pushes your branch, opens its pull request with your report as the text, and merges

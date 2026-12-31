@@ -33,7 +33,7 @@ def stop(text):
 
 def git(where, *args, check=True, stdin=None, env=None):
     run = subprocess.run(["git", "-C", str(where), *args], capture_output=True, encoding="utf-8", errors="surrogateescape",
-                         check=False, input=stdin, env={**os.environ, **(env or {})})
+                         check=False, input=stdin, env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})})   # nobody is there to type a password
     if check and run.returncode:
         stop(f"git {' '.join(args)}: {run.stderr.strip()}")
     return run.stdout.rstrip("\n") if run.returncode == 0 else ""

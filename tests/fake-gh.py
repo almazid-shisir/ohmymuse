@@ -129,7 +129,11 @@ def answer(method, path, data):
             fail("Head branch was modified (HTTP 409)")
         with tempfile.TemporaryDirectory() as tmp:
             git(ROOT, "clone", "-q", "-b", pull["base"], str(repo), f"{tmp}/w")
-            git(f"{tmp}/w", "-c", "user.name=g", "-c", "user.email=g@g", "merge", "-q", "--no-ff", "-m", data.get("commit_title", "merge"), head)
+            if data.get("merge_method") == "squash":
+                git(f"{tmp}/w", "merge", "-q", "--squash", head)
+                git(f"{tmp}/w", "-c", "user.name=g", "-c", "user.email=g@g", "commit", "-q", "-m", pull["title"])
+            else:
+                git(f"{tmp}/w", "-c", "user.name=g", "-c", "user.email=g@g", "merge", "-q", "--no-ff", "-m", data.get("commit_title", "merge"), head)
             git(f"{tmp}/w", "push", "-q", "origin", pull["base"])
         pull["state"] = "closed"
         save(db)

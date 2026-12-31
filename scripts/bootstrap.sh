@@ -236,5 +236,6 @@ else
 fi
 
 touch "$state/done"; date +%F > "$state/tried"
+[ "$login" = 0 ] || { echo "==> For the user: show these links now, unless they are connected"; "$w/bin/login.sh" || true; }   # Context7 is here only since step 5
 echo "==> Checking the result"
 "$w/bin/verify.sh"

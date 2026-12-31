@@ -7,6 +7,7 @@ case "${1:-}" in -h|--help) sed -n '2,4s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 export HOME="${HOME:-/home/hatch}"
 w="$HOME/workspace"; bin="$w/bin"; state="$w/.ohmymuse"; log="$state/ready.log"
 mkdir -p "$state"
+find "$w/.tmp" -mindepth 1 -maxdepth 1 -mtime +3 -exec rm -rf {} + 2>/dev/null || true   # this folder of temporary files survives a reset, so it would only grow
 
 sound=1; "$bin/verify.sh" > "$log" 2>&1 || sound=0
 parts="$(grep PART "$log" || true)"; today="$(date +%F)"

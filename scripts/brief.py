@@ -176,7 +176,7 @@ def make(top, kind, name="", slots=None):
         folder.mkdir(parents=True, exist_ok=True)
         fill |= {"WORKSPACE": str(folder), "CONTEXT": f"SPEC.md in {top}, which you only read",
                  "DONE_WHEN": "the question has an answer that you saw happen"}
-        task = "Answer the question with an experiment that runs. The files are thrown away afterwards, and your report stays."
+        task = "Answer the question with an experiment that runs. Its files never go into the product. Your report does the work."
     elif name:
         more, task, notes, folder = about_part(kind, name, top, base, slots)
         fill |= more

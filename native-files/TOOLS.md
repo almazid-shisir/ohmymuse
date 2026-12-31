@@ -5,7 +5,7 @@ Scripts in `~/workspace/bin/`. Each says more with `--help`:
 - `ready.sh` checks this computer and repairs it. `READY` means you can work.
 - `rehydrate.sh` makes the tools known to a shell. Start every command in a subagent or a scheduled job with `source ~/workspace/bin/rehydrate.sh`.
 - `new-project.sh <name> --spec <file>` makes a project from a spec, in a private GitHub repository. It also takes in a new version of the spec.
-- `next.py <project>` drives a build: it does the next steps and prints which subagents to start.
+- `next.py <project>` drives a build: it does the next steps and prints which subagents to start. `next.py pause <project>` stops it, and `next.py go <project>` goes on.
 - `add-tool.sh <name>` installs a program and remembers it for the next setup.
 - `heavy.sh <command>` runs one heavy job and makes the others wait. Use it for builds, whole test suites and `bash tools/gate.sh`.
 - `login.sh` shows the link and the code for the user to connect GitHub.

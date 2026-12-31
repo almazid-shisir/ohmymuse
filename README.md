@@ -6,7 +6,7 @@ Muse মানে Meta-র muse.ai-এর এজেন্ট। এই রিপ
 
 ## কীভাবে ব্যবহার করবেন
 
-1. **Claude-এ স্কিলটা বসান, একবারই।** ফাইল: [`claude-skill/muse-architect/SKILL.md`](claude-skill/muse-architect/SKILL.md)।
+1. **Claude-এ স্কিলটা বসান, একবারই।** [muse-architect.zip](claude-skill/muse-architect.zip) ডাউনলোড করুন। তারপর [claude.ai/plugins](https://claude.ai/plugins) → Add → Upload plugin। Claude-এর Settings → Capabilities-এ "Code execution and file creation" চালু থাকতে হবে।
 2. **Claude-এর সাথে আলোচনা করুন।** সে প্রশ্ন করবে, দরকারি লাইব্রেরি খুঁজবে, তারপর `SPEC.md` লিখবে। পরীক্ষাগুলোও ওই একই ফাইলে থাকে।
 3. **Muse-কে `SPEC.md` আর নিচের প্রম্পটটা দিন।** `<name>`-এর জায়গায় প্রজেক্টের নাম দিন। এই নামেই আপনার GitHub-এ একটা private রিপো হবে।
 4. **প্রথমবার GitHub-এর লিংক খুলে কোডটা বসান।** Muse শুরুতেই লিংক আর কোড দেখাবে।
@@ -16,12 +16,12 @@ Muse মানে Meta-র muse.ai-এর এজেন্ট। এই রিপ
 ### Muse-এর একটাই প্রম্পট
 
 ```text
-Build the product in the attached SPEC.md. I approve everything in it. Work on your own until it is finished: decide what can be undone, install what is missing, and ask me only when nothing can go on without me.
+Build the product in the attached SPEC.md. I approve everything in it. Work on your own until it is finished: decide what can be undone, install what is missing, and ask me only when nothing can go on without me. Talk to me in easy Bangla, in Bangla script.
 
 1. Get the kit: git clone --depth 1 https://github.com/almazid-shisir/ohmymuse ~/workspace/ohmymuse
    If that folder is already there, run git -C ~/workspace/ohmymuse pull instead.
 2. Run ~/workspace/ohmymuse/scripts/login.sh and show me its links and codes at once. Go on with the next step while I open them.
-3. Run ~/workspace/ohmymuse/scripts/bootstrap.sh. It sets up this computer in a few minutes and ends with READY. If it stops with an error, fix the cause and run it again.
+3. Run ~/workspace/ohmymuse/scripts/bootstrap.sh. It sets up this computer in a few minutes and ends with READY. Show me each new link it prints. If it stops with an error, fix the cause and run it again.
 4. Read ~/AGENTS.md and ~/workspace/custom-skills/beast-build/SKILL.md. Follow the skill from its part 1 for the project <name> with my SPEC.md: the private repository, the hook, the hourly job, the first check, then the build.
 5. After the first check tell me in a few lines whether it passed, and give me its file. If it passed, go on building without waiting for me. If it failed, wait for my new SPEC.md.
 6. Go on until ~/workspace/bin/next.py <name> says FINISHED.
@@ -42,7 +42,7 @@ Muse নিজে এগুলো বদলাতে পারে না। এ�
 | ধাপ | কী হয় |
 |---|---|
 | সেটআপ | সব টুল বসে আপনার Muse-এর হোম ফোল্ডারে, সবচেয়ে নতুন ভার্সনে। কম্পিউটার রিসেট হলেও থাকে। |
-| আগাম পরীক্ষা | প্রতিটা লাইব্রেরি একবার বসিয়ে চালানো হয়। প্রতিটা ঝুঁকির জন্য একটা এজেন্ট ছোট একটা পরীক্ষা করে। |
+| আগাম পরীক্ষা | প্রতিটা লাইব্রেরি খালি একটা প্রজেক্টে সত্যি বসিয়ে দেখা হয়। প্রতিটা ঝুঁকির জন্য একটা এজেন্ট ছোট একটা পরীক্ষা করে। |
 | বানানো | শুরুতে ৬টা, সব ঠিকঠাক চললে ১০টা পর্যন্ত এজেন্ট একসাথে কাজ করে। প্রত্যেকের আলাদা ফোল্ডার। |
 | যাচাই | প্রতিটা অংশ আরও দুজন নতুন এজেন্ট দেখে: একজন কোড পড়ে, একজন ব্যবহার করে। তারপর GitHub সব টেস্ট চালায়। |
 | ঠিক করা | ভুল পেলে নতুন একজন এজেন্ট ঠিক করে, আবার যাচাই হয়। সব সবুজ না হওয়া পর্যন্ত এভাবেই চলে। |
@@ -116,7 +116,7 @@ Muse নিজে এগুলো বদলাতে পারে না। এ�
 | লেখা নির্দেশ | বাকি সব | যায় |
 
 - **`main`-এ আসল তালা (ইচ্ছা হলে):** প্রজেক্টের ভেতরে `~/workspace/bin/lock.sh on`, তারপর `lock.sh test`। এটা চলে public রিপোতে, বা GitHub Pro থাকলে। তালা দেওয়ার পর নতুন স্পেকও pull request হয়ে ঢুকবে।
-- **ফ্রি GitHub-এ private রিপোর জন্য মাসে প্রায় ২,০০০ মিনিট পরীক্ষা ফ্রি।** শেষ হয়ে গেলে একই পরীক্ষা Muse-এর কম্পিউটারে চলে, কাজ থামে না। মিনিটে মিনিটে সেভ করতে এই মিনিট খরচ হয় না।
+- **ফ্রি GitHub-এ private রিপোর জন্য মাসে [১২ ডলারের পরীক্ষা ফ্রি](https://docs.github.com/en/billing/concepts/product-billing/github-actions), মানে প্রায় ২,০০০ মিনিট।** শেষ হয়ে গেলে একই পরীক্ষা Muse-এর কম্পিউটারে চলে, কাজ থামে না। মিনিটে মিনিটে সেভ করতে এই মিনিট খরচ হয় না।
 
 পরীক্ষক যা ধরতে পারে না: নামমাত্র টেস্ট (`assert True`), টেস্টের সাথে মিলিয়ে হাতে লেখা উত্তর, আর এমন টেস্ট কমান্ড যা শুধু লেখা ছাপায়। এগুলোর জন্য আছে দুজন যাচাইকারী এজেন্ট, Claude-এর আলাদা রাখা পরীক্ষা আর শেষ রিভিউ।
 

@@ -127,6 +127,16 @@ def step(**env):
     return code, out, [name for name, _ in started]
 
 
+def short():
+    return run(sys.executable, BIN / "next.py", "--short", "greeter")[1].strip()
+
+
+def merge(method):
+    """The user presses the green button of the last pull request."""
+    number = len(json.loads((BOX / "hub/db.json").read_text())["pulls"])
+    run("gh", "api", "-X", "PUT", f"repos/someone/greeter/pulls/{number}/merge", "-f", f"merge_method={method}")
+
+
 def until(what, tries=40):
     """Go on until the text appears."""
     out = ""
@@ -167,6 +177,12 @@ def main():
 
     code, out = run(sys.executable, BIN / "next.py", "--wake", "greeter")
     ok("a project that nobody started wakes an agent", code == 10 and "greeter" in out, out)
+    run(sys.executable, BIN / "next.py", "pause", "greeter")
+    code, out, started = step()
+    ok("after a stop from the user nothing starts, in no chat and in no hourly run", code == 12 and not started and "paused" in out and short().startswith("PAUSED:")
+       and not run(sys.executable, BIN / "next.py", "--wake", "greeter")[1].strip() and "Paused" in run(sys.executable, BIN / "next.py", "--page", "greeter")[1], out + short())
+    run(sys.executable, BIN / "next.py", "go", "greeter")
+    ok("and it goes on when they say so", short().startswith("UNFINISHED: greeter, 0 of 4 parts are in."), short())
     code, out, started = step()
     ok("the first check asks an agent about the risk", code == 10 and started == ["Risk 1, Speed"], out)
     code, out, started = until("the first check passed")
@@ -177,11 +193,18 @@ def main():
 
     code, out, started = step()
     ok("two fresh agents check a built part", sorted(started) == ["01-base review", "01-base verify"], out)
+    other = WORK / "briefs/other"   # five agents of another project hold five of the six places
+    other.mkdir(parents=True)
+    for i in range(5):
+        (other / f"0{i}-x-build-1.md").write_text("<!-- {} -->\n")
     code, out, started = until("02-hello build")
-    ok("the next wave starts together, after the merge", started == ["02-hello build", "03-bye build"], out)
+    ok("all projects share the places for agents", started == ["02-hello build"] and "1 more can start when a place is free" in out, out)
+    shutil.rmtree(other)
     code, out, started = step()
-    ok("a silent agent counts as working at first", "03-bye (build" in out and sorted(started) == ["02-hello review", "02-hello verify"], out)
+    started.sort()
+    ok("the next wave runs side by side", started == ["02-hello review", "02-hello verify", "03-bye build"], out)
     code, out, started = step()
+    ok("a silent agent counts as working at first", "03-bye (build" in out, out)
     ok("a wrong part goes to a fresh fixer", started == ["02-hello fix"], out)
     code, out, started = step()
     ok("a fix is checked again by fresh agents", sorted(started) == ["02-hello review", "02-hello verify"], out)
@@ -206,10 +229,14 @@ def main():
     ok("each mistake became a row", "02-hello: wrong word" in (P / "MISTAKES.md").read_text())
     ok("main holds the spec and no code yet", "app/hello.py" not in git("ls-tree", "-r", "--name-only", "origin/main"))
 
-    # the user merges, and later comes back with a changed spec
-    run("gh", "api", "-X", "PUT", f"repos/someone/greeter/pulls/{last['number']}/merge", "-f", "merge_method=merge")
+    ok("a finished build asks nobody to go on", short().startswith("FINISHED: greeter") and f"/pull/{last['number']}" in short(), short())
+
+    # the user merges, as one squashed commit, and later comes back with a changed spec
+    merge("squash")
+    ok("ready.sh notices the user's merge", short() == "", short())
     code, out, _ = step()
     ok("after the user's merge there is nothing left to do", code == 0 and "the user has merged it" in out, out)
+    ok("and no second pull request is opened", len(json.loads((BOX / "hub/db.json").read_text())["pulls"]) == last["number"])
     spec.write_text(spec.read_text().replace("Bye, Ada!", "Goodbye, Ada!"))
     CODE["03-bye"] = {k: v.replace("Bye, ", "Goodbye, ") for k, v in CODE["03-bye"].items()}
     code, out = run(BIN / "new-project.sh", "greeter", "--spec", spec)
@@ -220,7 +247,7 @@ def main():
     ok("the changed product is finished too", code == 0, out)
 
     # GitHub has no free minutes: the same gate runs here
-    run("gh", "api", "-X", "PUT", f"repos/someone/greeter/pulls/{len(json.loads((BOX / 'hub/db.json').read_text())['pulls'])}/merge", "-f", "merge_method=merge")
+    merge("merge")
     spec.write_text(spec.read_text().replace("`Hello, Ada!`", "`Hello, Ada!` with a big H")
                     .replace("\n## Parts\n", "| Clocks | Given two time zones, when Clocks are read, then are they the same? | `date` twice | the numbers match |\n\n## Parts\n", 1))
     spec.write_text(spec.read_text().replace("- **Stack:** python", "- **Stack:** python, web"))

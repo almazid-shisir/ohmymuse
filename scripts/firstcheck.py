@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The first check: can this spec be built here at all? It runs before the first part.
 
-It is quick and it is real: this computer, GitHub, every dependency of the spec installed and used once,
+It is quick and it is real: this computer, GitHub, every dependency of the spec installed in an empty project,
 and one small experiment by an agent for each risk. next.py runs it, and goes on by itself when the verdict
 is PASS. The method is the spike of GSD by Lex Christopherson (library/gsd/spike.md).
   firstcheck.py [project]           print the last report
@@ -80,7 +80,7 @@ def shell(command, cwd, log, minutes=30):
 
 
 def try_needs(top):
-    """In the background: install every dependency of the spec in a scratch project, and use it once."""
+    """In the background: install every dependency of the spec in an empty project, and run its proof."""
     spec, results = specs.read(top), Results(top)
     for n in spec.needs:
         if results.get(need_key(n)):
@@ -222,7 +222,7 @@ def round_(b):
     gate = github(b, results)
     waiting = [x for x in (trying, "" if gate else "GitHub runs the checks of the empty project") if x]
     starts, answers = [], {}
-    free = b.limit() - len(b.busy())
+    free = b.free()
     for name, (title, goal) in questions(b, found).items():
         mine = [a for a in b.agents if a.part == name]
         last = mine[-1] if mine else None

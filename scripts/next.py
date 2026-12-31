@@ -9,7 +9,7 @@ start now. Inside the project, or with its name at the end:
   next.py again <part> ["<text>"]   start a part over that waited for the user, with what they said. Also for a row
                                     of the first check: risk-1, or need-<name> for a dependency or an account
   next.py agents <number>           the most agents at the same time. Without it: 6, and 2 more for every 6 parts that are in, up to 10
-  next.py pause | go                switch the automatic wake-ups off and on
+  next.py pause | go                the user said stop: agents finish what they do, and nothing new starts. And go on again
 These change nothing: --short (one line), --page (muse.md), --wake (for the hook: exit 10 when a build
 stands still although something can be done).
 
@@ -213,10 +213,22 @@ class Build:
             return max(1, len(self.busy()))
         return min(10, most)
 
+    def free(self):
+        """How many agents can start now. All projects share this computer, so they share the places too."""
+        others = [a for folder in (WORK / "briefs").glob("*") if folder.is_dir() and folder.name != self.name
+                  for a in read_agents(folder) if at_work(a, WORK / "projects" / folder.name / ".worktrees" / a.part)]
+        return self.limit() - len(self.busy()) - len(others)
+
     # ---- bookkeeping in git
 
     def count(self, commits):
         return int(git(self.top, "rev-list", "--count", commits, check=False) or 0)
+
+    def merged(self):
+        """Whether main has everything of the build. A user can also squash it into one commit, so the files count too."""
+        main = "origin/main" if self.hub else "main"
+        there, here = (git(self.top, "rev-parse", "-q", "--verify", f"{x}^{{tree}}", check=False) for x in (main, self.branch))
+        return bool(there) and (there == here or not self.count(f"{main}..{self.branch}"))
 
     def sync_base(self):
         """Bring the build branch of this computer and of GitHub together, and notice what the user merged."""
@@ -442,6 +454,7 @@ class Build:
         if gate == "waiting":
             return BUSY, [], f"The last check of the whole product is running. {link}"
         where = pull["html_url"] if pull else f"the branch {self.branch} in {self.top}"
+        (STATE / f"finished-{self.name}").write_text(f"{head} {where}")
         return DONE, [], (f"FINISHED: every part of the spec is in, and every test passes at {head[:12]}: {where}\n"
                           "Tell the user in a few lines what works, what the report of the last test lists under `Not verified:`, and that the merge into main is theirs. "
                           "Then remove the hourly job and the hook ohmymuse-keep-going of this build.")
@@ -461,6 +474,8 @@ class Build:
 
 def round_(top, act=True):
     """One look at a project. Returns (exit code, agents to start, text)."""
+    if (STATE / f"paused-{top.name}").exists():
+        return USER, [], f"{top.name} is paused, because the user said stop. When they say go on: ~/workspace/bin/next.py go {top.name}"
     b = Build(top, act)
     if not b.branch.startswith("build/"):
         return USER, [], f"{b.name} is on the branch {b.branch}. Go to its build branch: git -C {top} switch build/{b.name}"
@@ -472,7 +487,7 @@ def round_(top, act=True):
     ids = [p.id for p in b.spec.parts]
     if len(ids) < 2:
         return USER, [], f"{b.name} has no spec yet. Claude writes it with the user. Then: ~/workspace/bin/new-project.sh {b.name} --spec <file>"
-    if all(i in b.ticks for i in ids) and not b.count(f"main..{b.branch}"):
+    if all(i in b.ticks for i in ids) and b.merged():
         return DONE, [], f"{b.name} is finished, and the user has merged it into main."
     if not all(i in b.ticks for i in ids):   # a new spec is checked again, but only the rows that are new
         code, starts, text = firstcheck.round_(b)
@@ -484,7 +499,7 @@ def round_(top, act=True):
     if all(i in b.ticks for i in ids):
         return b.finish()
 
-    free, starts, held = b.limit() - len(b.busy()), [], 0
+    free, starts, held = b.free(), [], 0
     order = {"fix": 0, "merge": 0, "review": 1, "verify": 1, "build": 2}
     for p in sorted((p for p in b.spec.parts if steps[p.id].what == "start"), key=lambda p: (order[steps[p.id].kinds[0]], p.wave, p.id)):
         for kind in steps[p.id].kinds:
@@ -546,7 +561,8 @@ def page(top):
     working = {a.part: a.kind for a in b.busy()}
     last = {a.part: a for a in b.agents}
     lines = [f"# {b.spec.name or b.name}", "", "Where this build stands. Muse saves this page and all code about once a minute. A script writes it.", "",
-             f"**{len([i for i in ids if i in b.ticks])} of {len(ids)} parts are in.** Branch: `{b.branch}`", "",
+             f"**{len([i for i in ids if i in b.ticks])} of {len(ids)} parts are in.** Branch: `{b.branch}`"
+             + (". Paused, because the user said stop." if (STATE / f"paused-{b.name}").exists() else ""), "",
              "| Wave | Part | What the user gets | State |", "|---|---|---|---|"]
     for p in b.spec.parts:
         now = "done" if p.id in b.ticks else f"at work: {working[p.id]}" if p.id in working else \
@@ -603,7 +619,7 @@ def computer():
 def wake(top):
     """For the hook. Exit 10 when the build stands still although a step can be done, and nobody looked at it lately."""
     name = top.name
-    if (STATE / f"paused-{name}").exists() or not (top / "SPEC.md").is_file():
+    if not (top / "SPEC.md").is_file():
         return 0
     looked = STATE / f"looked-{name}"
     if looked.is_file() and time.time() - looked.stat().st_mtime < 10 * MINUTE:
@@ -613,6 +629,27 @@ def wake(top):
         return 0
     print(f"{text.splitlines()[0] if text else name} Next: {', '.join(starts[:4]) or 'a check has ended'}")
     return START
+
+
+def short(top):
+    """One line for ready.sh. Only UNFINISHED asks Muse to go on by itself."""
+    b = Build(top, act=False)
+    ids = [p.id for p in b.spec.parts]
+    done = [i for i in ids if i in b.ticks]
+    if len(ids) < 2 or not b.branch.startswith("build/"):
+        return ""
+    so_far = f"{b.name}, {len(done)} of {len(ids)} parts are in."
+    end = STATE / f"finished-{b.name}"
+    if len(done) == len(ids):
+        head, _, where = end.read_text().partition(" ") if end.is_file() else ("", "", "")
+        if head == git(top, "rev-parse", "HEAD"):   # ask GitHub whether the user merged it by now
+            subprocess.run(["timeout", "20", "git", "-C", str(top), "fetch", "-q", "origin", "main"], capture_output=True, check=False)
+            return "" if b.merged() else f"FINISHED: {b.name}. The merge into main is the user's: {where}"
+        if b.merged():
+            return ""
+    if (STATE / f"paused-{b.name}").exists():
+        return f"PAUSED: {so_far} The user said stop. When they say go on: ~/workspace/bin/next.py go {b.name}"
+    return f"UNFINISHED: {so_far} Go on with: ~/workspace/bin/next.py {b.name}"
 
 
 def main():
@@ -647,7 +684,8 @@ def main():
     if what in ("pause", "go"):
         flag = STATE / f"paused-{name}"
         flag.touch() if what == "pause" else flag.unlink(missing_ok=True)
-        print(f"{name}: automatic wake-ups are {'off' if what == 'pause' else 'on'}.")
+        print(f"{name} is paused. Agents at work finish their task, and nothing new starts until: ~/workspace/bin/next.py go {name}" if what == "pause" else
+              f"{name} goes on. Now run: ~/workspace/bin/next.py {name}")
         return 0
     if what == "--page":
         print(page(top), end="")
@@ -655,11 +693,8 @@ def main():
     if what == "--wake":
         return wake(top)
     if what == "--short":
-        b = Build(top, act=False)
-        ids = [p.id for p in b.spec.parts]
-        left = [i for i in ids if i not in b.ticks]
-        if len(ids) > 1 and b.branch.startswith("build/") and (left or b.count(f"main..{b.branch}")):
-            print(f"UNFINISHED: {name}, {len(ids) - len(left)} of {len(ids)} parts are in. Go on with: ~/workspace/bin/next.py {name}")
+        if line := short(top):
+            print(line)
         return 0
     if what not in ("", "--wait"):
         stop(f"unknown option {what}. See --help")

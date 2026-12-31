@@ -27,12 +27,15 @@ before="$(theirs)"
 mkdir -p "$HOME/workspace/custom-skills/unslop" "$HOME/workspace/custom-skills/my-own"
 touch "$HOME/workspace/custom-skills/unslop/SKILL.md" "$HOME/workspace/custom-skills/my-own/SKILL.md"
 
-bash "$kit/scripts/bootstrap.sh" --no-login "$@"
+# A stand-in for the login says which links it could show. The real one is tested in login-test.sh.
+printf '#!/bin/sh\necho "links: GitHub$(command -v ctx7 >/dev/null && echo ", Context7")"\n' > "$kit/scripts/login.sh"
+bash "$kit/scripts/bootstrap.sh" "$@" | tee "$box/first.log"
 echo "- Learned after setup." >> "$HOME/MEMORY.md"; echo "- Call me captain." >> "$HOME/SOUL.md"
 echo "- A new line of the kit." >> "$kit/native-files/IDENTITY.md"
 start=$SECONDS; bash "$kit/scripts/bootstrap.sh" --no-login "$@" >/dev/null; second=$((SECONDS - start))
 
 fails=0; check() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; fails=1; fi; }
+check "both links are shown to the user" 'grep "^links:" "$box/first.log" | tail -1 | grep -q "$([[ " $* " == *" --light "* ]] && echo GitHub || echo Context7)"'
 check "old memory kept"            'grep -q "opens at nine" "$HOME/MEMORY.md"'
 check "new memory kept"            'grep -q "Learned after" "$HOME/MEMORY.md"'
 check "kit lines added once"       '[ "$(grep -c "Claude writes the spec" "$HOME/MEMORY.md")" = 1 ]'

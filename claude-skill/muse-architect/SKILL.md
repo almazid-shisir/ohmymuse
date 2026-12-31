@@ -38,7 +38,7 @@ Read on a real Muse on 31 December 2026. The second column is what it means for 
 | **Installed by the kit, in the newest version:** Rust with clippy, cargo-nextest and `ohmyrust`, Blood, Python 3.12 with uv and ruff, Node 24, Bun, Clang, SQLite, ffmpeg, Context7, Bloodwright, Playwright, Chromium. `add-tool.sh <name>` adds more from conda-forge, npm, crates.io or PyPI. | Name what else is needed in `Dependencies`. |
 
 **How a build goes.** Scripts do this, so leave it out of the spec.
-1. **First check:** the computer, GitHub, every dependency installed and used once, and one small experiment for each risk. When it passes, Muse goes on by itself. When it fails, it waits for a new spec.
+1. **First check:** the computer, GitHub, every dependency installed in an empty project, and one small experiment for each risk. When it passes, Muse goes on by itself. When it fails, it waits for a new spec.
 2. **Each part** gets a fresh agent. Then two other fresh agents judge it: one reads the code, one uses the product like its user. GitHub runs all checks and the tests of every finished part. What they find goes to a fresh fixer, again and again, until everything is green. Then it is merged.
 3. **The part `goal`** is always last: the whole product, used from start to end.
 4. **One pull request into `main`** waits for the user, who merges it.
@@ -300,16 +300,16 @@ Change the file until it answers `The spec is complete`. Without one, go through
 
 Give the user, in this order:
 1. The file `SPEC.md`, and `held-back-checks.md` to keep for the end.
-2. The prompt below, with a short, nice project name of small letters, digits and `-`. It becomes the name of the private repository.
+2. The prompt below, with a short, nice project name of small letters, digits and `-`. It becomes the name of the private repository. When the user speaks another language than Bangla, name that one.
 3. The settings, only when this is their first project on this Muse.
 
 ```text
-Build the product in the attached SPEC.md. I approve everything in it. Work on your own until it is finished: decide what can be undone, install what is missing, and ask me only when nothing can go on without me.
+Build the product in the attached SPEC.md. I approve everything in it. Work on your own until it is finished: decide what can be undone, install what is missing, and ask me only when nothing can go on without me. Talk to me in easy Bangla, in Bangla script.
 
 1. Get the kit: git clone --depth 1 https://github.com/almazid-shisir/ohmymuse ~/workspace/ohmymuse
    If that folder is already there, run git -C ~/workspace/ohmymuse pull instead.
 2. Run ~/workspace/ohmymuse/scripts/login.sh and show me its links and codes at once. Go on with the next step while I open them.
-3. Run ~/workspace/ohmymuse/scripts/bootstrap.sh. It sets up this computer in a few minutes and ends with READY. If it stops with an error, fix the cause and run it again.
+3. Run ~/workspace/ohmymuse/scripts/bootstrap.sh. It sets up this computer in a few minutes and ends with READY. Show me each new link it prints. If it stops with an error, fix the cause and run it again.
 4. Read ~/AGENTS.md and ~/workspace/custom-skills/beast-build/SKILL.md. Follow the skill from its part 1 for the project <name> with my SPEC.md: the private repository, the hook, the hourly job, the first check, then the build.
 5. After the first check tell me in a few lines whether it passed, and give me its file. If it passed, go on building without waiting for me. If it failed, wait for my new SPEC.md.
 6. Go on until ~/workspace/bin/next.py <name> says FINISHED.
