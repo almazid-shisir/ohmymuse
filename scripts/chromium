@@ -1,0 +1,8 @@
+#!/bin/sh
+# Chromium from the home folder, with the libraries and fonts that Pixi installed for it.
+env="$HOME/workspace/pixi-global/.pixi/envs/browser"
+for bin in "$HOME"/workspace/node-tools/browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell; do :; done
+[ -x "$bin" ] || { echo "chromium is not installed. Run ~/workspace/bin/ready.sh" >&2; exit 127; }
+export LD_LIBRARY_PATH="$env/lib" FONTCONFIG_FILE="$env/etc/fonts/fonts.conf"
+[ "$(id -u)" != 0 ] || set -- --no-sandbox "$@"   # Chromium refuses to start as root without it
+exec "$bin" "$@"

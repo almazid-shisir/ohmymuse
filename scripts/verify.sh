@@ -1,45 +1,52 @@
 #!/usr/bin/env bash
-# Checks that the kit is installed and usable. Exit 1 when something it needs is missing.
+# Checks that this computer is ready. The last line is READY, or the number of missing things (exit 1).
+# MISS: work cannot start without it. PART: one part does not work, the rest does.
 set -uo pipefail
-export HOME="${HOME:-/home/hatch}"
-[ ! -f "$HOME/workspace/bin/rehydrate.sh" ] || source "$HOME/workspace/bin/rehydrate.sh"
+case "${1:-}" in -h|--help) sed -n '2,3s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+export HOME="${HOME:-/home/hatch}"; w="$HOME/workspace"
+[ ! -f "$w/bin/rehydrate.sh" ] || source "$w/bin/rehydrate.sh"
 bad=0
 ok() { echo "  ok    $*"; }
 miss() { echo "  MISS  $*"; bad=$((bad+1)); }
-warn() { echo "  warn  $*"; }
+part() { echo "  PART  $*"; }
+number() { grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' <<<"$1" | sed -n 1p; }
 
-echo "Native files"
+echo "Files that Muse reads in every chat"
 words=0
 for f in IDENTITY SOUL USER AGENTS TOOLS MEMORY; do
   if [ -f "$HOME/$f.md" ]; then words=$((words + $(wc -w < "$HOME/$f.md"))); else miss "$HOME/$f.md"; fi
 done
-if [ "$words" -le 1500 ]; then ok "$words words in total"; else warn "$words words in total. Muse reads these in every chat, so keep them short."; fi
+[ "$words" -le 2500 ] && ok "$words words in total" || part "$words words in total. Move details into ~/memory/topics/, because every chat pays for them."
 
-echo "Skills"
-n=0
-for s in beast-build swarm arena interrogate test-driven-development systematic-debugging; do
-  if [ -f "$HOME/workspace/custom-skills/$s/SKILL.md" ] && [ -f "$HOME/workspace/custom-skills/$s/skill.yaml" ]; then n=$((n+1)); else miss "$s"; fi
+echo "Skills and library"
+for s in beast-build first-check find-docs bloodwright ohmyrust; do
+  [ -f "$w/custom-skills/$s/SKILL.md" ] && [ -f "$w/custom-skills/$s/skill.yaml" ] && ok "$s" || miss "skill $s"
 done
-ok "$n core skills"
+[ -f "$w/custom-skills/blood/SKILL.md" ] && ok "blood" || part "the skill blood is missing"
+for f in muse.md pstack/skills/poteto-mode/SKILL.md superpowers/test-driven-development/SKILL.md ai-rulebook/agents/common.md; do
+  [ -s "$w/library/$f" ] || miss "library/$f"
+done
 
-echo "Helpers"
-for f in rehydrate.sh ready.sh heavy.sh lock.sh new-project.sh worktree-audit.sh; do
-  [ -x "$HOME/workspace/bin/$f" ] && ok "$f" || miss "$f"
+echo "Scripts"
+for f in ready.sh rehydrate.sh login.sh new-project.sh spec.py first-check.py brief.py next.py sync.sh heavy.sh add-tool.sh screen.sh chromium clang; do
+  [ -x "$w/bin/$f" ] || miss "$f"
 done
-[ "$(HEAVY_LOCK="$HOME/.cache/locks/verify.lock" "$HOME/workspace/bin/heavy.sh" echo works 2>&1)" = works ] && ok "heavy.sh runs" || miss "heavy.sh does not run"
+[ "$(HEAVY_LOCK="$HOME/.cache/locks/verify.lock" "$w/bin/heavy.sh" echo works 2>&1)" = works ] && ok "scripts run" || miss "heavy.sh does not run"
 
 echo "Tools"
-[ -e "$HOME/workspace/.ohmymuse/done" ] || miss "setup never finished"
-for t in git gh jq cargo rustc uv bun; do
-  if v="$("$t" --version 2>&1)"; then ok "$t $(grep -oE '[0-9]+\.[0-9.]+' <<<"$v" | head -1)"; else miss "$t"; fi
+[ -e "$w/.ohmymuse/done" ] || miss "the setup never finished"
+for t in git gh jq python3 bun cargo rustc uv ohmyrust; do
+  if v="$("$t" --version 2>&1)"; then ok "$t $(number "$v")"; else miss "$t"; fi
 done
-for t in sccache ruff cargo-nextest cargo-mutants ohmyrust; do command -v "$t" >/dev/null && ok "$t" || warn "$t is missing (optional)"; done
 for t in cargo uv; do
   p="$(command -v "$t")" || continue
-  case "$(readlink -f "$p")" in "$(readlink -f "$HOME")"/*) ;; *) warn "$t runs from $p, which a reset can wipe" ;; esac
+  case "$(readlink -f "$p")" in "$(readlink -f "$HOME")"/*) ;; *) part "$t runs from $p, which a reset can wipe" ;; esac
+done
+for t in clang blood sccache cargo-nextest ctx7 bloodwright blood-browser playwright chromium; do
+  if v="$(timeout 20 "$t" --version 2>&1)"; then ok "$t $(number "$v")"; else part "$t does not run"; fi
 done
 if [ -d /opt/hatch/bin ]; then
-  case ":$PATH:" in *":/opt/hatch/bin:"*"$HOME/workspace/pixi-global"*) ok "Muse's own tools come first in PATH" ;; *) warn "Muse's own tools do not come first in PATH" ;; esac
+  case ":$PATH:" in *":/opt/hatch/bin:"*"$w/bin"*) ok "Muse's own tools come first in PATH" ;; *) part "Muse's own tools do not come first in PATH" ;; esac
 fi
 
 echo

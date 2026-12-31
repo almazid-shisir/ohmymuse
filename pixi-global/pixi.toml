@@ -1,15 +1,57 @@
+# The tools of this computer. They live in the home folder, so a reset does not remove them.
+# Add one with: ~/workspace/bin/add-tool.sh <name>
 [workspace]
-name = "muse-fullstack-beast-global"
+name = "ohmymuse"
 version = "5.0.0"
-description = "Persistent global Full-Stack (Rust, sccache, Python uv/ruff) toolchain for Meta Muse (/home/hatch)"
 channels = ["conda-forge"]
 platforms = ["linux-64"]
 
+# default: what every shell sees
 [dependencies]
 rust = ">=1.90"
 sccache = ">=0.10"
-cargo-audit = "*"
-openssl = "*"
-pkg-config = "*"
+clang = ">=19"
+lld = ">=19"
 uv = "*"
 ruff = "*"
+openssl = "*"
+pkg-config = "*"
+cargo-audit = "*"
+
+# browser: the libraries and fonts Chromium needs. workspace/bin/chromium uses them.
+[feature.browser.dependencies]
+alsa-lib = "*"
+at-spi2-core = "*"
+cairo = "*"
+dbus = "*"
+fontconfig = "*"
+glib = "*"
+libcups = "*"
+libgbm = "*"
+libxcb = "*"
+libxkbcommon = "*"
+nspr = "*"
+nss = "*"
+pango = "*"
+xorg-libx11 = "*"
+xorg-libxcomposite = "*"
+xorg-libxdamage = "*"
+xorg-libxext = "*"
+xorg-libxfixes = "*"
+xorg-libxrandr = "*"
+font-ttf-noto = "*"
+font-ttf-noto-emoji = "*"
+font-ttf-dejavu-sans-mono = "*"
+
+# desktop: a screen that exists only in memory, for desktop apps. screen.sh installs it on first use.
+[feature.desktop.system-requirements]
+libc = { family = "glibc", version = "2.39" }
+[feature.desktop.dependencies]
+weston = "*"
+xwayland = "*"
+xdotool = "*"
+mesalib = "*"
+
+[environments]
+browser = { features = ["browser"], no-default-feature = true }
+desktop = { features = ["desktop"], no-default-feature = true }

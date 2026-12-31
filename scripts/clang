@@ -1,0 +1,3 @@
+#!/bin/sh
+# Clang from Pixi, told to use this computer's own C library. Without this, Blood programs do not link.
+exec "$HOME/workspace/pixi-global/.pixi/envs/default/bin/clang" --no-default-config --target=x86_64-unknown-linux-gnu --gcc-toolchain=/usr "$@"

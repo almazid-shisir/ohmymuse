@@ -1,6 +1,8 @@
-.pixi/
-target/
-.ohmyrust/receipt.json
-.beads/bd.lock
 *.log
 .DS_Store
+.beads/bd.lock
+.ohmyrust/receipt.json
+.pixi/
+.ruff_cache/
+node_modules/
+target/

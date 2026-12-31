@@ -1,243 +1,237 @@
 #!/usr/bin/env bash
-# Sets up a Muse computer in one command (v5). Safe to run again.
-# Installs everything persistently under $HOME (/home/hatch on Meta Muse).
-# Order: the environment first, all of it under $HOME, then the skills, then Muse's own files.
-# If the computer resets in the middle, run it again. It continues where it stopped.
-# Flags:
-#   --repair              Put back only what is missing. Keep every file that is there.
-#   --skip-native-files   Leave ~/IDENTITY.md .. ~/MEMORY.md alone
-#   --skip-cargo-tools    Skip installing cargo-nextest / ohmyrust / deny / machete / mutants
-#   --skip-egress-check   Skip initial HTTPS egress preflight check
+# Sets up a Muse computer in one command. Safe to run again: it goes on where it stopped.
+# The environment comes first, all of it under $HOME, because a reset wipes everything else.
+#   --repair             put back only what is missing, and keep every file that is there
+#   --update             move every tool to its newest version. A version that does not run is not kept.
+#   --tested-versions    install the versions this kit was tested with, instead of the newest
+#   --no-login           do not start the logins of GitHub and Context7
+#   --skip-native-files  leave ~/AGENTS.md and the other files of Muse alone
+#   --light              without Blood, the browsers and the extra Rust tools
 set -euo pipefail
+kit="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+export HOME="${HOME:-/home/hatch}" USER="${USER:-$(id -un 2>/dev/null || echo root)}"
+w="$HOME/workspace"; state="$w/.ohmymuse"
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
-
-export HOME="${HOME:-/home/hatch}"
-export USER="${USER:-$(id -un 2>/dev/null || echo root)}"
-
-SKIP_NATIVE=0
-REPAIR=0
-SKIP_CARGO_TOOLS=0
-SKIP_EGRESS=0
+repair=0; update=0; tested=0; login=1; native=1; light=0
 for arg in "$@"; do
   case "$arg" in
-    --repair)            REPAIR=1 ;;
-    --skip-native-files) SKIP_NATIVE=1 ;;
-    --skip-cargo-tools)  SKIP_CARGO_TOOLS=1 ;;
-    --skip-egress-check) SKIP_EGRESS=1 ;;
-    *) echo "Unknown flag: $arg" >&2; exit 2 ;;
+    --repair) repair=1 ;; --update) update=1 ;; --tested-versions) tested=1 ;;
+    --no-login) login=0 ;; --skip-native-files) native=0 ;; --light) light=1 ;;
+    -h|--help) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    *) echo "Unknown flag: $arg. See --help" >&2; exit 2 ;;
   esac
 done
-
-case "${REPO_ROOT}/" in
-  "${HOME}/"*) ;;
-  *) echo "ERROR: the kit is in ${REPO_ROOT}. Put it in ~/workspace/ohmymuse, because a reset wipes everything outside ${HOME}." >&2; exit 1 ;;
+case "$kit/" in "$HOME/"*) ;; *)
+  echo "ERROR: the kit is in $kit. Put it in ~/workspace/ohmymuse, because a reset wipes everything outside $HOME." >&2; exit 1 ;;
 esac
 
-echo "==> [0/7] Pre-flight checks (disk, linker, lock, HTTPS egress)"
-mkdir -p "${HOME}/.cache/locks" "${HOME}/workspace/.tmp"
-exec 9>"${HOME}/.cache/locks/bootstrap.lock"
-flock -x -w 120 9
+step() { echo "==> [$1/8] $2"; }
+note() { echo "    $*"; }
+later() { echo "    NOT INSTALLED: $1. ready.sh tries again. $2"; echo "$1" >> "$state/missing"; }
 
-AVAIL_MB="$(df -Pm "${HOME}" | awk 'NR==2 {print $4}')"
-if [ "${AVAIL_MB}" -lt 2048 ]; then
-  echo "ERROR: Less than 2 GB free under ${HOME} (${AVAIL_MB} MB available)." >&2
-  exit 1
-fi
-if [ ! -x "/usr/bin/cc" ]; then
-  echo "ERROR: /usr/bin/cc not found (required for native glibc + rust-lld linking)." >&2
-  exit 1
-fi
+step 1 "Checking disk, compiler and network"
+mkdir -p "$HOME/.cache/locks" "$w/.tmp" "$state"
+exec 9>"$HOME/.cache/locks/bootstrap.lock"
+flock -w 1800 9 || { echo "ERROR: another setup is still running." >&2; exit 1; }
+: > "$state/missing"
+free_mb="$(df -Pm "$HOME" | awk 'NR==2 {print $4}')"
+[ "$free_mb" -ge 8192 ] || { echo "ERROR: 8 GB of free space is needed under $HOME, and there are $free_mb MB." >&2; exit 1; }
+[ -x /usr/bin/cc ] || { echo "ERROR: /usr/bin/cc is missing. Rust and Blood need it to link programs." >&2; exit 1; }
+# Ask every website at once, so that all questions of Muse about new websites come now and not in the middle of a build.
+hosts="github.com api.github.com release-assets.githubusercontent.com raw.githubusercontent.com conda.anaconda.org
+  registry.npmjs.org cdn.playwright.dev index.crates.io static.crates.io pypi.org files.pythonhosted.org blood-lang.org context7.com"
+net="$(mktemp -d "$w/.tmp/net.XXXXXX")"
+for h in $hosts; do (curl -sS -o /dev/null --max-time 20 "https://$h/" 2>/dev/null || touch "$net/$h") & done; wait
+blocked="$(ls "$net")"; rm -rf "$net"
+[ -z "$blocked" ] || note "These websites did not answer: $(echo $blocked). Ask the user to allow them, then run this again."
+if grep -qxE 'github.com|conda.anaconda.org' <<<"$blocked"; then echo "ERROR: github.com and conda.anaconda.org are needed for the setup." >&2; exit 2; fi
 
-if [ "${SKIP_EGRESS}" -eq 0 ]; then
-  for url in "https://github.com" "https://conda.anaconda.org"; do
-    if ! curl --proto '=https' --tlsv1.2 -sSI --max-time 10 "${url}" >/dev/null 2>&1; then
-      echo "ERROR: HTTPS egress blocked or unreachable for ${url}. Approve web egress or check proxy settings." >&2
-      exit 2
-    fi
-  done
-fi
-
-echo "==> [1/7] Creating persistent directories under ${HOME}"
-mkdir -p \
-  "${HOME}/.pixi/bin" \
-  "${HOME}/.cache/pixi" \
-  "${HOME}/.cache/uv" \
-  "${HOME}/.cache/ruff" \
-  "${HOME}/.cargo/bin" \
-  "${HOME}/.rustup" \
-  "${HOME}/.cache/sccache" \
-  "${HOME}/workspace/.tmp" \
-  "${HOME}/workspace/bin" \
-  "${HOME}/workspace/projects" \
-  "${HOME}/workspace/project-template" \
-  "${HOME}/workspace/custom-skills" \
-  "${HOME}/workspace/pixi-global" \
-  "${HOME}/memory/topics"
-
-BACKUP_DIR="${HOME}/workspace/backups/ohmymuse-$(date +%Y%m%d-%H%M%S)"
-# Moves something the user or Muse may have changed out of the way, never deletes it.
-retire() {
-  [ -e "$1" ] || return 0
-  mkdir -p "${BACKUP_DIR}/$(dirname "${1#"${HOME}"/}")"
-  mv "$1" "${BACKUP_DIR}/${1#"${HOME}"/}"
+# ---------------------------------------------------------------- helpers
+backup="$w/backups/ohmymuse-$(date +%Y%m%d-%H%M%S)"
+retire() { # move something the user or Muse may have changed out of the way, and never delete it
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  mkdir -p "$backup/$(dirname "${1#"$HOME"/}")"; mv "$1" "$backup/${1#"$HOME"/}"
 }
-
-# Unpacks one program from an archive. Moving it at the end means a reset never leaves half a program behind.
-unpack() { # <archive> <program> <folder>
-  local d; d="$(mktemp -d "${HOME}/workspace/.tmp/unpack.XXXXXX")"
+runs() { command -v "$1" >/dev/null 2>&1 && "$@" >/dev/null 2>&1; }
+fetch() { curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --max-time 600 "$1" -o "$2"; }
+unpack() { # <archive> <program> <folder>: moved at the end, so a reset never leaves half a program behind
+  local d; d="$(mktemp -d "$w/.tmp/unpack.XXXXXX")"
   tar -xzf "$1" -C "$d" "$2" 2>/dev/null || tar -xzf "$1" -C "$d"
   chmod +x "$d/$2"; mv -f "$d/$2" "$3/$2"; rm -rf "$d" "$1"
 }
-works() { command -v "$1" >/dev/null 2>&1 && [ -s "$(command -v "$1")" ]; }
+put_skill() { # <name> <folder>: install a skill, with this kit's skill.yaml next to it
+  local dst="$w/custom-skills/$1" new; new="$(mktemp -d "$w/.tmp/skill.XXXXXX")"
+  cp -RL "$2/." "$new/"; chmod -R u+w "$new"
+  [ ! -f "$kit/custom-skills/$1/skill.yaml" ] || cp "$kit/custom-skills/$1/skill.yaml" "$new/"
+  if diff -rq "$new" "$dst" >/dev/null 2>&1; then rm -rf "$new"; return 0; fi
+  if [ "$repair" = 1 ] && [ -f "$dst/SKILL.md" ] && [ -z "${3:-}" ]; then rm -rf "$new"; return 0; fi   # Muse may have improved it
+  retire "$dst"; mv "$new" "$dst"; note "skill: $1"
+}
 
-echo "==> [2/7] Installing helper scripts and the project template under ~/workspace/"
-mkdir -p "${HOME}/workspace/.ohmymuse"
-echo "${REPO_ROOT}" > "${HOME}/workspace/.ohmymuse/kit"   # ready.sh continues from here after a reset
-for f in rehydrate.sh ready.sh heavy.sh lock.sh verify.sh new-project.sh worktree-audit.sh; do
-  install -m 0755 "${REPO_ROOT}/scripts/${f}" "${HOME}/workspace/bin/${f}"
+step 2 "Installing the kit's own scripts, library and project template"
+mkdir -p "$w"/{bin,projects,custom-skills,pixi-global,node-tools,backups} "$HOME"/{.pixi/bin,.cargo/bin,.rustup,memory/topics} "$HOME/.local/share/fonts"
+echo "$kit" > "$state/kit"   # ready.sh continues from here after a reset
+for f in "$kit"/scripts/*; do
+  case "$(basename "$f")" in bootstrap.sh|update-library.sh) ;; *) install -m 0755 "$f" "$w/bin/$(basename "$f")" ;; esac
 done
-rm -rf "${HOME}/workspace/project-template"
-cp -a "${REPO_ROOT}/project-template" "${HOME}/workspace/project-template"
-# Left over from v4
-for f in bin/bd-safe.sh bin/new-rust-project.sh bin/new-fullstack-project.sh prompts; do
-  retire "${HOME}/workspace/${f}"
-done
-
-# Interactive shell convenience only (non-interactive shells must explicitly source rehydrate.sh)
-BASHRC_MARKER="# >>> muse-rust-beast-kit rehydrate >>>"
-if [ ! -f "${HOME}/.bashrc" ] || ! grep -Fq "${BASHRC_MARKER}" "${HOME}/.bashrc"; then
-  cat >> "${HOME}/.bashrc" << 'EOF'
-
-# >>> muse-rust-beast-kit rehydrate >>>
-if [ -f "$HOME/workspace/bin/rehydrate.sh" ]; then
-  source "$HOME/workspace/bin/rehydrate.sh"
+for d in library project-template; do rm -rf "${w:?}/$d.new"; cp -a "$kit/$d" "$w/$d.new"; rm -rf "${w:?}/$d"; mv "$w/$d.new" "$w/$d"; done
+for f in bin/bd-safe.sh bin/new-rust-project.sh bin/new-fullstack-project.sh bin/worktree-audit.sh prompts; do retire "$w/$f"; done   # of older versions
+mark="# >>> ohmymuse >>>"
+if ! grep -Fq "$mark" "$HOME/.bashrc" 2>/dev/null; then
+  touch "$HOME/.bashrc"; sed -i '/# >>> muse-rust-beast-kit rehydrate >>>/,/# <<< muse-rust-beast-kit rehydrate <<</d' "$HOME/.bashrc"
+  printf '\n%s\n[ ! -f "$HOME/workspace/bin/rehydrate.sh" ] || source "$HOME/workspace/bin/rehydrate.sh"\n# <<< ohmymuse <<<\n' "$mark" >> "$HOME/.bashrc"
 fi
-# <<< muse-rust-beast-kit rehydrate <<<
-EOF
-fi
-
 # shellcheck source=/dev/null
-source "${HOME}/workspace/bin/rehydrate.sh"
+source "$w/bin/rehydrate.sh"
+[ "$login" = 0 ] || { echo; "$w/bin/login.sh" || true; echo; }   # the user can do this while the rest installs
 
-echo "==> [3/7] Installing Pixi persistently into ${PIXI_HOME}/bin/pixi"
-if ! "${PIXI_HOME}/bin/pixi" --version >/dev/null 2>&1; then
-  ARCH="$(uname -m)"
-  case "${ARCH}" in
-    x86_64)  PIXI_ASSET="pixi-x86_64-unknown-linux-musl.tar.gz" ;;
-    aarch64) PIXI_ASSET="pixi-aarch64-unknown-linux-musl.tar.gz" ;;
-    *) echo "Unsupported arch: ${ARCH}" >&2; exit 1 ;;
-  esac
-  TMP_TGZ="$(mktemp "${TMPDIR}/pixi.XXXXXX.tar.gz")"
-  curl --proto '=https' --tlsv1.2 -fsSL "https://github.com/prefix-dev/pixi/releases/latest/download/${PIXI_ASSET}" -o "${TMP_TGZ}"
-  unpack "${TMP_TGZ}" pixi "${PIXI_HOME}/bin"
+step 3 "Installing Pixi, and with it Rust, Clang, uv, ruff and the libraries of the browser"
+if ! "$PIXI_HOME/bin/pixi" --version >/dev/null 2>&1 || [ "$update" = 1 ]; then
+  t="$(mktemp "$TMPDIR/pixi.XXXXXX")"
+  fetch "https://github.com/prefix-dev/pixi/releases/latest/download/pixi-x86_64-unknown-linux-musl.tar.gz" "$t"; unpack "$t" pixi "$PIXI_HOME/bin"
 fi
-
-echo "==> [4/7] Installing locked Pixi global environment (Rust, sccache, uv, ruff)"
-PIXI_ENV="${HOME}/workspace/pixi-global"
-for f in pixi.toml pixi.lock; do
-  if [ -e "${PIXI_ENV}/${f}" ]; then
-    # Tools that Muse added later live in these files, so a repair keeps them.
-    if [ "${REPAIR}" -eq 1 ] || cmp -s "${REPO_ROOT}/pixi-global/${f}" "${PIXI_ENV}/${f}"; then continue; fi
-    retire "${PIXI_ENV}/${f}"
-  fi
-  cp "${REPO_ROOT}/pixi-global/${f}" "${PIXI_ENV}/${f}"
-done
-# Pixi does not notice files that went missing, so build a broken environment again from the start.
-for t in cargo rustc uv ruff sccache; do
-  "${PIXI_ENV}/.pixi/envs/default/bin/${t}" --version >/dev/null 2>&1 || { rm -rf "${PIXI_ENV}/.pixi/envs/default"; break; }
-done
-(cd "${PIXI_ENV}" && pixi install --locked)
-
-# Re-source so pixi-global/.pixi/envs/default/bin and sccache are active
-# shellcheck source=/dev/null
-source "${HOME}/workspace/bin/rehydrate.sh"
-
-if [ "${SKIP_CARGO_TOOLS}" -eq 0 ]; then
-  echo "==> [5/7] Installing Rust CLI tools into persistent ${CARGO_HOME}/bin (binstall, nextest, ohmyrust, deny, machete, mutants)"
-  if [ -z "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
-    if gh auth status >/dev/null 2>&1; then
-      _GH_TOK="$(gh auth token 2>/dev/null || true)"
-      [ -n "${_GH_TOK}" ] && export GITHUB_TOKEN="${_GH_TOK}"
-      unset _GH_TOK
-    fi
-  fi
-
-  if ! works cargo-binstall; then
-    TMP_BI="$(mktemp "${TMPDIR}/binstall.XXXXXX.tgz")"
-    curl --proto '=https' --tlsv1.2 -fsSL "https://github.com/cargo-bins/cargo-binstall/releases/latest/download/cargo-binstall-x86_64-unknown-linux-musl.tgz" -o "${TMP_BI}"
-    unpack "${TMP_BI}" cargo-binstall "${CARGO_HOME}/bin"
-  fi
-
-  if ! works cargo-nextest; then
-    cargo binstall --no-confirm --disable-telemetry cargo-nextest || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-nextest
-  fi
-  if ! works ohmyrust; then
-    cargo binstall --no-confirm --disable-telemetry ohmyrust || env RUSTC_WRAPPER="" cargo install --locked -j 2 --git https://github.com/agnogad/ohmyrust
-  fi
-  if ! works cargo-deny; then
-    cargo binstall --no-confirm --disable-telemetry cargo-deny || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-deny
-  fi
-  if ! works cargo-machete; then
-    cargo binstall --no-confirm --disable-telemetry cargo-machete || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-machete
-  fi
-  if ! works cargo-mutants; then
-    cargo binstall --no-confirm --disable-telemetry cargo-mutants || env RUSTC_WRAPPER="" cargo install --locked -j 2 cargo-mutants
-  fi
+px="$w/pixi-global"; envs="$px/.pixi/envs"
+envs_wanted="default browser"; [ "$light" = 0 ] || envs_wanted="default"
+tools_run() { # the tools start, and a small program compiles, links and runs
+  local t d; for t in cargo rustc uv ruff clang; do "$envs/default/bin/$t" --version >/dev/null 2>&1 || return 1; done
+  d="$(mktemp -d "$TMPDIR/try.XXXXXX")"; echo 'fn main() { println!("ok"); }' > "$d/a.rs"; echo 'int main(void) { return 0; }' > "$d/b.c"
+  "$envs/default/bin/rustc" -C linker=/usr/bin/cc -o "$d/a" "$d/a.rs" >/dev/null 2>&1 && [ "$("$d/a")" = ok ] && "$w/bin/clang" -o "$d/b" "$d/b.c" >/dev/null 2>&1 && "$d/b"
+  local rc=$?; rm -rf "$d"; return $rc
+}
+install_envs() { local e; for e in $envs_wanted; do (cd "$px" && pixi install -q "$@" -e "$e") || return 1; done; }
+if [ "$repair" = 1 ] && [ -f "$px/pixi.lock" ]; then   # Muse's own additions live in these files, so a repair keeps them
+  tools_run || rm -rf "$envs/default"
+  "$envs/browser/bin/fc-match" >/dev/null 2>&1 || rm -rf "$envs/browser"
+  install_envs --locked
+elif cmp -s "$kit/pixi-global/pixi.toml" "$state/pixi.toml" && [ "$update" = 0 ] && [ -f "$px/pixi.lock" ] && tools_run; then
+  install_envs --locked
 else
-  echo "==> [5/7] Skipping cargo tools (--skip-cargo-tools)"
+  old="$(mktemp -d "$TMPDIR/pixi-old.XXXXXX")"; cp "$px"/pixi.* "$old/" 2>/dev/null || true
+  cp "$kit/pixi-global/pixi.toml" "$px/pixi.toml"
+  if [ "$tested" = 0 ] && rm -f "$px/pixi.lock" && install_envs && tools_run; then note "newest versions"
+  else
+    [ "$tested" = 1 ] || note "The newest versions do not work together. Installing the versions this kit was tested with."
+    cp "$kit/pixi-global/pixi.lock" "$px/pixi.lock"; rm -rf "$envs/default"; install_envs --locked
+    tools_run || { echo "ERROR: the tools from Pixi do not run." >&2; exit 1; }
+  fi
+  cp "$kit/pixi-global/pixi.toml" "$state/pixi.toml"; rm -rf "$old"
+fi
+"$w/bin/add-tool.sh" --again || later "a tool added earlier" "See: add-tool.sh list"
+
+step 4 "Installing the Rust tools"
+if [ -z "${GITHUB_TOKEN:-}" ] && t="$(gh auth token 2>/dev/null)" && [ -n "$t" ]; then export GITHUB_TOKEN="$t"; fi   # more downloads per hour
+crate() { # <program> <crate>
+  if [ "$update" = 0 ] && runs "$CARGO_HOME/bin/$1" --version; then return 0; fi
+  local want="$2"; [ "$tested" = 0 ] || [ "$2" != ohmyrust ] || want="ohmyrust@$(sed -n 's/^ohmyrust=//p' "$kit/project-template/tools/versions")"
+  cargo binstall --no-confirm --disable-telemetry --log-level warn "$want" || env RUSTC_WRAPPER="" cargo install --locked -j 2 "$want"
+}
+if ! runs "$CARGO_HOME/bin/cargo-binstall" -V; then
+  t="$(mktemp "$TMPDIR/binstall.XXXXXX")"
+  fetch "https://github.com/cargo-bins/cargo-binstall/releases/latest/download/cargo-binstall-x86_64-unknown-linux-musl.tgz" "$t"; unpack "$t" cargo-binstall "$CARGO_HOME/bin"
+fi
+crate ohmyrust ohmyrust
+if [ "$light" = 0 ]; then
+  for c in cargo-nextest cargo-deny cargo-machete cargo-mutants; do crate "$c" "$c" || later "$c" ""; done
+fi
+t="$(mktemp -d "$TMPDIR/omr.XXXXXX")"   # the skill that belongs to exactly this ohmyrust
+if HOME="$t" ohmyrust install >/dev/null 2>&1 && [ -f "$t/.agents/skills/ohmyrust/SKILL.md" ]; then
+  cp "$kit/custom-skills/ohmyrust/LICENSE" "$t/.agents/skills/ohmyrust/"; put_skill ohmyrust "$t/.agents/skills/ohmyrust" from-tool
+fi
+rm -rf "$t"
+
+step 5 "Installing Context7, Bloodwright, Playwright and their browsers"
+nt="$w/node-tools"
+npm_="$(command -v npm || true)"
+node_runs() { runs ctx7 --version && runs bloodwright --version && runs playwright --version && runs playwright-cli --version && ls "$nt"/node_modules/@context-dot-dev/blood-browser-linux-*/bin/blood-browser >/dev/null 2>&1; }
+browsers_run() {
+  runs "$w/bin/blood-browser" --version && "$w/bin/chromium" --version >/dev/null 2>&1 &&
+  [ "$("$w/bin/chromium" --headless --disable-gpu --dump-dom 'data:text/html,<p id=a></p><script>a.textContent=6*7</script>' 2>/dev/null | grep -o '>42<')" = '>42<' ]
+}
+if [ "$light" = 1 ]; then note "skipped"
+elif [ -z "$npm_" ]; then later "Context7 and the browsers" "npm is missing on this computer."
+elif [ "$update" = 1 ] || ! node_runs || ! browsers_run; then
+  rm -rf "$nt/new"; mkdir -p "$nt/new"
+  names="$(jq -r '.dependencies | keys[]' "$kit/node-tools/package.json")"
+  get() { # <npm words...>: a fresh install next to the old one, which replaces it only when it works
+    rm -rf "$nt/new/node_modules"; cp "$kit/node-tools/package.json" "$nt/new/"
+    (cd "$nt/new" && npm "$@" --no-audit --no-fund --loglevel=error >/dev/null) || return 1
+    PLAYWRIGHT_BROWSERS_PATH="$nt/browsers" "$nt/new/node_modules/.bin/playwright" install --only-shell chromium >/dev/null 2>&1 || return 1
+    rm -rf "$nt/old"; [ ! -d "$nt/node_modules" ] || { mkdir -p "$nt/old"; mv "$nt/node_modules" "$nt"/package*.json "$nt/old/" 2>/dev/null || true; }
+    mv "$nt"/new/node_modules "$nt"/new/package*.json "$nt/"
+    ln -sfn "$(ls "$nt"/node_modules/@context-dot-dev/blood-browser-linux-*/bin/blood-browser | head -1)" "$w/bin/blood-browser"
+    export PATH="$PATH:$nt/node_modules/.bin"; hash -r
+    # Fonts for every language the user may write in. Blood Browser reads real files only, so copy them.
+    cp -n "$envs"/browser/fonts/Noto*.ttf "$HOME/.local/share/fonts/" 2>/dev/null || true
+    node_runs && browsers_run
+  }
+  back() { [ ! -d "$nt/old" ] || { rm -rf "$nt/node_modules" "$nt"/package*.json; mv "$nt"/old/* "$nt/"; }; }
+  # shellcheck disable=SC2086
+  if [ "$tested" = 0 ] && get install $(printf '%s@latest ' $names); then note "newest versions"
+  elif cp "$kit/node-tools/package-lock.json" "$nt/new/" && get ci; then note "the versions this kit was tested with"
+  else back; later "Context7 or a browser" "See: npm, cdn.playwright.dev"; fi
+  rm -rf "$nt/new" "$nt/old"
 fi
 
-echo "==> [6/7] Installing custom skills into ~/workspace/custom-skills/"
-for name in subagent-driven-development requesting-code-review using-git-worktrees \
-  verification-before-completion show-me-your-work unslop; do
-  retire "${HOME}/workspace/custom-skills/${name}"   # replaced by beast-build in v5
+step 6 "Installing Blood"
+blood_runs() { # a small program compiles, links and runs
+  local d rc=0; runs "$HOME/.blood/bin/blood" --version || return 1
+  d="$(mktemp -d "$TMPDIR/blood.XXXXXX")"; (cd "$d" && "$HOME/.blood/bin/blood" new hello && cd hello && "$HOME/.blood/bin/blood" build) >/dev/null 2>&1 || rc=1
+  rm -rf "$d"; return $rc
+}
+if [ "$light" = 1 ]; then note "skipped"
+elif [ "$update" = 1 ] || ! blood_runs; then
+  known="$(sed -n 's/^blood=//p' "$kit/project-template/tools/versions")"; newest=""
+  [ "$tested" = 1 ] || newest="$(curl -fsSL --max-time 30 https://github.com/anomalyco/blood/releases/latest/download/SHA256SUMS.txt 2>/dev/null | sed -n 's/.*blood-\([0-9.]*\)-linux-x86_64\.tar\.gz$/\1/p' | sed -n 1p || true)"
+  t="$(mktemp "$TMPDIR/blood.XXXXXX")"; done_=""
+  if fetch https://blood-lang.org/install.sh "$t"; then
+    for v in $newest $known; do
+      sh "$t" --version "$v" >"$state/blood.log" 2>&1 && blood_runs && { done_="$v"; break; }
+      note "Blood $v does not work here"
+    done
+  fi
+  rm -f "$t"; [ -z "$done_" ] && later "Blood" "See: $state/blood.log" || note "Blood $done_"
+fi
+[ ! -f "$HOME/.blood/default/share/skill/SKILL.md" ] || put_skill blood "$HOME/.blood/default/share/skill" from-tool   # the skill of exactly this Blood
+
+step 7 "Installing the skills"
+for name in subagent-driven-development requesting-code-review using-git-worktrees verification-before-completion show-me-your-work unslop \
+  arena swarm interrogate blast-radius create-verification-skill hillclimb test-driven-development systematic-debugging; do
+  retire "$w/custom-skills/$name"   # of older versions. The originals are in ~/workspace/library now.
 done
-rm -rf "${HOME}"/workspace/custom-skills/*.new   # left by an interrupted copy
-for skill_dir in "${REPO_ROOT}/custom-skills"/*/; do
-  name="$(basename "${skill_dir}")"
-  dst="${HOME}/workspace/custom-skills/${name}"
-  diff -rq "${skill_dir}" "${dst}" >/dev/null 2>&1 && continue
-  if [ "${REPAIR}" -eq 1 ] && [ -f "${dst}/SKILL.md" ]; then continue; fi   # Muse may have improved it
-  retire "${dst}"
-  cp -a "${skill_dir}" "${dst}.new" && mv "${dst}.new" "${dst}"
-  echo "    ${name}"
+for d in "$kit"/custom-skills/*/; do
+  name="$(basename "$d")"
+  case "$name" in ohmyrust) [ ! -f "$w/custom-skills/ohmyrust/SKILL.md" ] || continue ;; esac
+  [ ! -f "$d/SKILL.md" ] || put_skill "$name" "$d"
 done
 
-if [ "${SKIP_NATIVE}" -eq 0 ]; then
-  echo "==> [7/7] Installing the native files"
+step 8 "Installing the files Muse reads in every chat"
+if [ "$native" = 0 ]; then note "skipped"
+else
   for f in IDENTITY.md SOUL.md; do
-    cmp -s "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}" && continue
-    if [ "${REPAIR}" -eq 1 ] && [ -s "${HOME}/${f}" ]; then continue; fi
-    retire "${HOME}/${f}"
-    cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
+    cmp -s "$kit/native-files/$f" "$HOME/$f" && continue
+    if [ "$repair" = 1 ] && [ -s "$HOME/$f" ]; then continue; fi
+    retire "$HOME/$f"; cp "$kit/native-files/$f" "$HOME/$f"
   done
   # These two may hold the user's own notes. Replace our block and keep every other line.
   for f in AGENTS.md TOOLS.md; do
-    new="$(cat "${REPO_ROOT}/native-files/${f}")"; old="$(cat "${HOME}/${f}" 2>/dev/null || true)"
-    if [ "${REPAIR}" -eq 1 ] && grep -q "ohmymuse start" <<<"${old}"; then continue; fi
-    case "${old}" in "# Agents & Execution Rules (v4"*|"# Tools & Persistent Environment (v4"*) old="" ;; esac
-    rest="$(sed '/<!-- ohmymuse start -->/,/<!-- ohmymuse end -->/d' <<<"${old}")"
-    [ -z "${rest//[[:space:]]/}" ] || new="${new}"$'\n\n'"$(sed '/./,$!d' <<<"${rest}")"
-    [ "${new}" != "$(cat "${HOME}/${f}" 2>/dev/null || true)" ] || continue
-    retire "${HOME}/${f}"
-    printf '%s\n' "${new}" > "${HOME}/${f}"
+    new="$(cat "$kit/native-files/$f")"; old="$(cat "$HOME/$f" 2>/dev/null || true)"
+    if [ "$repair" = 1 ] && grep -q "ohmymuse start" <<<"$old"; then continue; fi
+    case "$old" in "# Agents & Execution Rules (v4"*|"# Tools & Persistent Environment (v4"*) old="" ;; esac
+    rest="$(sed '/<!-- ohmymuse start -->/,/<!-- ohmymuse end -->/d' <<<"$old")"
+    [ -z "${rest//[[:space:]]/}" ] || new="$new"$'\n\n'"$(sed '/./,$!d' <<<"$rest")"
+    [ "$new" != "$(cat "$HOME/$f" 2>/dev/null || true)" ] || continue
+    retire "$HOME/$f"; printf '%s\n' "$new" > "$HOME/$f"
   done
   # These two hold what Muse has learned. Add our lines once and keep everything that is there.
   for f in USER.md MEMORY.md; do
-    if [ ! -e "${HOME}/${f}" ]; then
-      cp "${REPO_ROOT}/native-files/${f}" "${HOME}/${f}"
-    elif ! grep -q "ohmymuse" "${HOME}/${f}"; then
-      mkdir -p "${BACKUP_DIR}"; cp -a "${HOME}/${f}" "${BACKUP_DIR}/${f}"
-      { echo; sed '1,/^$/d' "${REPO_ROOT}/native-files/${f}"; } >> "${HOME}/${f}"
-      echo "    ${f}: kept yours, added the kit's lines at the end"
+    if [ ! -e "$HOME/$f" ]; then cp "$kit/native-files/$f" "$HOME/$f"
+    elif ! grep -q "ohmymuse" "$HOME/$f"; then
+      mkdir -p "$backup"; cp -a "$HOME/$f" "$backup/$f"
+      { echo; sed '1,/^$/d' "$kit/native-files/$f"; } >> "$HOME/$f"; note "$f: kept yours, added the kit's lines at the end"
     fi
   done
-else
-  echo "==> [7/7] Skipping native files (--skip-native-files)"
 fi
 
-touch "${HOME}/workspace/.ohmymuse/done"
+touch "$state/done"; date +%F > "$state/tried"
 echo "==> Checking the result"
-"${HOME}/workspace/bin/verify.sh"
+"$w/bin/verify.sh"
