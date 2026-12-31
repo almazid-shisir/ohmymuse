@@ -1,0 +1,14 @@
+name: beast-build
+version: "0.3.0"
+description: "Build a whole product from SPEC.md without stopping: first check, 6 to 10 parallel subagents, fresh reviewers and testers, until every goal is reached. Use when the user attaches or changes a SPEC.md, or asks to build, continue or resume."
+triggers:
+  - "SPEC.md"
+  - "build from spec"
+  - "beast mode"
+  - "go on with"
+  - "continue the build"
+  - "UNFINISHED"
+exclusions:
+  - "fixes under about 30 lines"
+  - "writing or changing the spec itself"
+entrypoint: SKILL.md

@@ -1,136 +1,56 @@
 #!/usr/bin/env bash
-# Health, persistence, PATH-shadowing, flock, 20 native-skills, Cursor-leak, and token-budget verifier (v4).
-set -euo pipefail
+# Checks that this computer is ready. The last line is READY, or the number of missing things (exit 1).
+# MISS: work cannot start without it. PART: one part does not work, the rest does.
+set -uo pipefail
+case "${1:-}" in -h|--help) sed -n '2,3s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+export HOME="${HOME:-/home/hatch}"; w="$HOME/workspace"
+[ ! -f "$w/bin/rehydrate.sh" ] || source "$w/bin/rehydrate.sh"
+bad=0
+ok() { echo "  ok    $*"; }
+has() { ok "$1 $2"; echo "$1 $2" >> "$versions"; }   # muse.md of each project shows this list
+miss() { echo "  MISS  $*"; bad=$((bad+1)); }
+part() { echo "  PART  $*"; }
+number() { grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' <<<"$1" | sed -n 1p; }
 
-export HOME="${HOME:-/home/hatch}"
-if [ -f "${HOME}/workspace/bin/rehydrate.sh" ]; then
-  # shellcheck source=/dev/null
-  source "${HOME}/workspace/bin/rehydrate.sh"
-fi
+echo "Files that Muse reads in every chat"
+words=0
+for f in IDENTITY SOUL USER AGENTS TOOLS MEMORY; do
+  if [ -f "$HOME/$f.md" ]; then words=$((words + $(wc -w < "$HOME/$f.md"))); else miss "$HOME/$f.md"; fi
+done
+[ "$words" -le 2500 ] && ok "$words words in total" || part "$words words in total. Move details into ~/memory/topics/, because every chat pays for them."
 
-echo "=== 1. Persistent Environment & Safety Checks ==="
-printf "HOME=%s\nUSER=%s\nPIXI_HOME=%s\nCARGO_HOME=%s\nTMPDIR=%s\nRUSTC_WRAPPER=%s\nCARGO_INCREMENTAL=%s\nCARGO_BUILD_JOBS=%s\nLINKER=%s\n" \
-  "${HOME}" "${USER:-UNSET}" "${PIXI_HOME:-UNSET}" "${CARGO_HOME:-UNSET}" "${TMPDIR:-UNSET}" \
-  "${RUSTC_WRAPPER:-UNSET}" "${CARGO_INCREMENTAL:-UNSET}" "${CARGO_BUILD_JOBS:-UNSET}" \
-  "${CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER:-UNSET}"
-
-if [ "${RUSTC_WRAPPER:-}" = "sccache" ] && [ "${CARGO_INCREMENTAL:-}" != "0" ]; then
-  echo "ERROR: CARGO_INCREMENTAL must be 0 when RUSTC_WRAPPER=sccache!" >&2
-  exit 1
-fi
-if [ "${TMPDIR:-/tmp}" = "/tmp" ]; then
-  echo "WARN: TMPDIR is pointing to ephemeral 512 MB /tmp!" >&2
-fi
-
-flock -n "${HOME}/.cache/locks/verify.lock" true && echo "  [OK] flock on persistent ${HOME}/.cache/locks/"
-
-if [ -d "/opt/hatch/bin" ]; then
-  case ":${PATH}:" in
-    *":/opt/hatch/bin:"*"${HOME}/workspace/pixi-global"*)
-      echo "  [OK] /opt/hatch/bin precedes Pixi/Cargo in PATH (zero connector CLI shadowing)" ;;
-    *)
-      echo "  [WARN] /opt/hatch/bin does not precede Pixi/Cargo in PATH!" ;;
-  esac
-fi
-
-for helper in rehydrate.sh bd-safe.sh verify.sh new-rust-project.sh new-fullstack-project.sh worktree-audit.sh; do
-  if [ -x "${HOME}/workspace/bin/${helper}" ]; then
-    echo "  [OK] ~/workspace/bin/${helper}"
-  else
-    echo "  [MISS] ~/workspace/bin/${helper}"
-    exit 1
-  fi
+echo "Skills and library"
+for s in beast-build find-docs bloodwright ohmyrust; do
+  [ -f "$w/custom-skills/$s/SKILL.md" ] && [ -f "$w/custom-skills/$s/skill.yaml" ] && ok "$s" || miss "skill $s"
+done
+[ -f "$w/custom-skills/blood/SKILL.md" ] && ok "blood" || part "the skill blood is missing"
+for f in muse.md pstack/skills/poteto-mode/SKILL.md superpowers/test-driven-development/SKILL.md ai-rulebook/agents/common.md gsd/spike.md ralph/prompt.md; do
+  [ -s "$w/library/$f" ] || miss "library/$f"
 done
 
-echo ""
-echo "=== 2. Installed Global Toolchain Versions ==="
-for bin in pixi rustc cargo sccache bd rg sqlite3 just uv ruff; do
-  if command -v "${bin}" >/dev/null 2>&1; then
-    ver="$("${bin}" --version 2>&1 | head -n 1 || true)"
-    printf "  [OK] %-16s %s\n" "${bin}" "${ver}"
-  else
-    printf "  [MISS] %-14s not in PATH\n" "${bin}"
-  fi
+echo "Scripts"
+for f in ready.sh rehydrate.sh login.sh new-project.sh spec.py brief.py firstcheck.py next.py sync.sh keep-going.sh heavy.sh add-tool.sh screen.sh chromium clang; do
+  [ -x "$w/bin/$f" ] || miss "$f"
 done
+[ "$(HEAVY_LOCK="$HOME/.cache/locks/verify.lock" "$w/bin/heavy.sh" echo works 2>&1)" = works ] && ok "scripts run" || miss "heavy.sh does not run"
 
-for cbin in cargo-nextest ohmyrust cargo-deny cargo-machete cargo-mutants cargo-gc; do
-  if command -v "${cbin}" >/dev/null 2>&1; then
-    ver="$("${cbin}" --version 2>&1 | head -n 1 || true)"
-    printf "  [OK] %-16s %s\n" "${cbin}" "${ver}"
-  else
-    printf "  [WARN] %-14s not installed yet\n" "${cbin}"
-  fi
+echo "Tools"
+versions="$(mktemp)"
+[ -e "$w/.ohmymuse/done" ] || miss "the setup never finished"
+for t in git gh jq python3 bun cargo rustc uv ohmyrust; do
+  if v="$("$t" --version 2>&1)"; then has "$t" "$(number "$v")"; else miss "$t"; fi
 done
-
-echo ""
-echo "=== 3. Native Files Token Budget (<5,000 tokens target) ==="
-total_words=0
-for f in IDENTITY.md SOUL.md USER.md AGENTS.md TOOLS.md MEMORY.md; do
-  if [ -f "${HOME}/${f}" ]; then
-    w="$(wc -w < "${HOME}/${f}")"
-    l="$(wc -l < "${HOME}/${f}")"
-    total_words=$((total_words + w))
-    printf "  %-14s %4d lines  %4d words\n" "${f}" "${l}" "${w}"
-  fi
+for t in cargo uv; do
+  p="$(command -v "$t")" || continue
+  case "$(readlink -f "$p")" in "$(readlink -f "$HOME")"/*) ;; *) part "$t runs from $p, which a reset can wipe" ;; esac
 done
-echo "  TOTAL WORDS: ${total_words} (~$((total_words * 13 / 10)) est. tokens)"
-
-echo ""
-echo "=== 4. Native Custom Skills (~/workspace/custom-skills/, 20 expected) ==="
-ALL_SKILLS=(
-  ohmyrust
-  systematic-debugging
-  test-driven-development
-  verification-before-completion
-  subagent-driven-development
-  using-git-worktrees
-  requesting-code-review
-  frontend-design
-  vercel-react-best-practices
-  supabase-postgres-best-practices
-  python-pro
-  e2e-testing-patterns
-  swarm
-  arena
-  interrogate
-  blast-radius
-  create-verification-skill
-  show-me-your-work
-  hillclimb
-  unslop
-)
-missing_skills=0
-for sk in "${ALL_SKILLS[@]}"; do
-  if [ -f "${HOME}/workspace/custom-skills/${sk}/SKILL.md" ] && [ -f "${HOME}/workspace/custom-skills/${sk}/skill.yaml" ]; then
-    echo "  [OK] ${sk} (SKILL.md + skill.yaml)"
-  else
-    echo "  [MISS] ${sk}"
-    missing_skills=$((missing_skills + 1))
-  fi
+for t in clang blood sccache cargo-nextest ctx7 bloodwright blood-browser playwright chromium; do
+  if v="$(timeout 20 "$t" --version 2>&1)"; then has "$t" "$(number "$v")"; else part "$t does not run"; fi
 done
-if [ ! -x "${HOME}/workspace/custom-skills/show-me-your-work/scripts/log.sh" ]; then
-  echo "  [MISS] show-me-your-work/scripts/log.sh not executable!"
-  missing_skills=$((missing_skills + 1))
-fi
-if [ "${missing_skills}" -gt 0 ]; then
-  echo "ERROR: ${missing_skills} expected custom skills or helpers missing!" >&2
-  exit 1
+[ ! -d "$w/.ohmymuse" ] || cp "$versions" "$w/.ohmymuse/versions"; rm -f "$versions"
+if [ -d /opt/hatch/bin ]; then
+  case ":$PATH:" in *":/opt/hatch/bin:"*"$w/bin"*) ok "Muse's own tools come first in PATH" ;; *) part "Muse's own tools do not come first in PATH" ;; esac
 fi
 
-echo ""
-echo "=== 5. Zero Cursor-Path Leakage Check ==="
-if grep -rnE '~/.cursor/|\.cursor/skills|pstack-models\.mdc|cloud_base_branch|environment: "cloud"' \
-    "${HOME}/workspace/custom-skills/" "${HOME}/workspace/bin/worktree-audit.sh" >/dev/null 2>&1; then
-  echo "ERROR: Cursor-specific path or command leaked into Meta Muse skills/scripts!" >&2
-  exit 1
-else
-  echo "  [OK] Zero Cursor paths/commands in ~/workspace/custom-skills/ and ~/workspace/bin/"
-fi
-
-echo ""
-echo "=== 6. ohmyrust doctor --json ==="
-if command -v ohmyrust >/dev/null 2>&1; then
-  ohmyrust doctor --json || true
-else
-  echo "  (skipped: ohmyrust binary not installed yet)"
-fi
+echo
+[ "$bad" = 0 ] && echo "READY" || { echo "$bad missing"; exit 1; }

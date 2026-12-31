@@ -1,21 +1,23 @@
-# Tools & Persistent Environment (v4 Full-Stack + pstack Beast)
+<!-- ohmymuse start -->
+# Tools
 
-## 15-Second Recovery After Container Restart
-```bash
-source ~/workspace/bin/rehydrate.sh && ~/workspace/bin/verify.sh
-```
+Scripts in `~/workspace/bin/`. Each says more with `--help`:
+- `ready.sh` checks this computer and repairs it. `READY` means you can work.
+- `rehydrate.sh` makes the tools known to a shell. Start every command in a subagent or a scheduled job with `source ~/workspace/bin/rehydrate.sh`.
+- `new-project.sh <name> --spec <file>` makes a project from a spec, in a private GitHub repository. It also takes in a new version of the spec.
+- `next.py <project>` drives a build: it does the next steps and prints which subagents to start. `next.py pause <project>` stops it, and `next.py go <project>` goes on.
+- `add-tool.sh <name>` installs a program and remembers it for the next setup.
+- `heavy.sh <command>` runs one heavy job and makes the others wait. Use it for builds, whole test suites and `bash tools/gate.sh`.
+- `login.sh` shows the link and the code for the user to connect GitHub.
+- `sync.sh status` shows when each project was last saved to GitHub. `sync.sh once` saves now.
+- `screen.sh` gives a desktop app a screen, to see and use it.
+- `brief.py` writes the brief of a subagent. `spec.py check <file>` checks a spec.
 
-## Persistent Paths (`/home/hatch` — 149 GB Persistent)
-- `PIXI_HOME=/home/hatch/.pixi` | `PIXI_CACHE_DIR=/home/hatch/.cache/pixi`
-- `CARGO_HOME=/home/hatch/.cargo` | `RUSTUP_HOME=/home/hatch/.rustup`
-- `TMPDIR=/home/hatch/workspace/.tmp` | `UV_CACHE_DIR=/home/hatch/.cache/uv` | `RUFF_CACHE_DIR=/home/hatch/.cache/ruff`
-- `SCCACHE_DIR=/home/hatch/.cache/sccache` (`RUSTC_WRAPPER=sccache`, `CARGO_INCREMENTAL=0`, `CARGO_BUILD_JOBS=2`)
-- `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/cc` (`rustc` built-in `rust-lld`; zero global `RUSTFLAGS`)
-- `/opt/hatch/bin` and `/opt/hatch-image/bin` (`bun`/`npm`) stay FIRST in `PATH`
-
-## Installed Global Binaries & 20 Native Custom Skills
-- **Pixi Global:** `rustc` 1.101.0, `cargo`, `sccache` 0.22.0, `bd` 1.5.1 (Real Beads), `cargo-audit` 0.22.1, `rg` 16.0.0, `sqlite3` 3.55.0, `just` 1.60.0, `uv` 0.14.0, `ruff` 0.17.8
-- **Cargo Bin (`~/.cargo/bin`):** `ohmyrust`, `cargo-nextest`, `cargo-deny`, `cargo-machete`, `cargo-mutants`, `cargo-gc`
-- **Workspace Helpers (`~/workspace/bin`):** `rehydrate.sh`, `bd-safe.sh`, `verify.sh`, `new-rust-project.sh`, `new-fullstack-project.sh`, `worktree-audit.sh`
-- **Decision Log Helper:** `~/workspace/custom-skills/show-me-your-work/scripts/log.sh`
-- **20 Native Custom Skills (`~/workspace/custom-skills/`):** `ohmyrust`, `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `subagent-driven-development`, `using-git-worktrees`, `requesting-code-review`, `frontend-design`, `vercel-react-best-practices`, `supabase-postgres-best-practices`, `python-pro`, `e2e-testing-patterns`, `swarm`, `arena`, `interrogate`, `blast-radius`, `create-verification-skill`, `show-me-your-work`, `hillclimb`, `unslop`
+On this computer:
+- From Muse: Python 3.12, Node 24, Bun, gcc, git, gh, rg, jq, ffmpeg, sqlite3.
+- From this kit: Rust, `ohmyrust`, Blood, Clang, uv, ruff, Context7 (`ctx7`), Bloodwright, Playwright. Use `ohmyrust` as a command. Its MCP server is not installed.
+- Look at a page in this order: your own browser, then `bloodwright`, then `playwright-cli`. Your own browser cannot open an address of this computer such as `127.0.0.1`, so start with `bloodwright` for an app you build here.
+- Reach GitHub with `gh` and HTTPS. Direct SSH and database connections are blocked.
+- Docker is not here. GitHub runs what needs it.
+- `~/workspace/library/` holds pstack, Superpowers, the AI Rulebook, GSD and Ralph. Start with its `muse.md`.
+<!-- ohmymuse end -->

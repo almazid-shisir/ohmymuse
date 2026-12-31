@@ -1,0 +1,38 @@
+name: Gate
+# Runs the tests. judge.yml then confirms that nobody changed this file.
+# The live sync pushes to backup/ branches. They have no pull request, so they start nothing here.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    name: gate into ${{ github.base_ref }}   # tools/judge.sh reads this name
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install what this project needs
+        run: bash tools/setup.sh
+      - name: Run the gate
+        env:
+          GATE_BRANCH: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash tools/gate.sh "origin/$BASE"
+      - name: Keep the pictures of a failed screen test
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence
+          path: .evidence/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

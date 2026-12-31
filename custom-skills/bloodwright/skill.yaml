@@ -1,0 +1,12 @@
+name: bloodwright
+version: "0.7.0"
+description: "Open, read, click, fill and photograph a web page from the shell. Use to look at an app on localhost, which Muse's own browser cannot open, and to test a screen."
+triggers:
+  - "look at the app in a browser"
+  - "localhost"
+  - "screenshot of the page"
+  - "test the screen"
+  - "bloodwright"
+exclusions:
+  - "public websites and signed-in accounts, which Muse's own browser opens"
+entrypoint: SKILL.md

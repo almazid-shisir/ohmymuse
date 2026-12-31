@@ -1,0 +1,12 @@
+.worktrees/
+.evidence/
+target/
+node_modules/
+dist/
+.next/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.blood/
+.ohmyrust/receipt.json

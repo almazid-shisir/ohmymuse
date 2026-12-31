@@ -1,24 +1,19 @@
 ---
 name: ohmyrust
-description: "Autonomous Rust engineering skill and CLI toolkit for AI coding agents. Scaffolds clean Rust projects (CLI, library, Axum service, workspace, GPU GUIs: anomalyco/rune, GPUI, Iced, egui), audits environments and RUSTC_WRAPPER conflicts (kache, cargo-steward, cargo-gc, rust-cache), accelerates inner loops (blaze, relax, cranelift, bacon, nextest), enforces BeautifulRust lints and 29 static anti-pattern & anti-cheat checks, emits taint-tracked verification receipts, manages ./target disk bloat, and guides parity-verified porting (fast-anything, rust-anything). Do not use for non-Rust projects with no Rust migration goal."
+description: "Autonomous Rust engineering skill and CLI toolkit for AI coding agents. Scaffolds clean Rust projects (CLI, library, Axum service, workspace, GPU GUIs: anomalyco/rune, GPUI, Iced, egui), audits environments and RUSTC_WRAPPER conflicts (kache, cargo-steward, cargo-gc, rust-cache), accelerates inner loops (blaze, relax, cranelift, bacon, nextest), enforces BeautifulRust lints and 24 static anti-pattern & anti-cheat checks, emits taint-tracked verification receipts, manages ./target disk bloat, and guides parity-verified porting (fast-anything, rust-anything). Do not use for non-Rust projects with no Rust migration goal."
 ---
-
-> **META MUSE RUNTIME OVERRIDE (CLI-ONLY — READ FIRST):**
-> 1. **NEVER run `ohmyrust mcp install` or `ohmyrust install --mcp` on Meta Muse.** Always invoke the pure `ohmyrust` CLI binary (`~/.cargo/bin/ohmyrust`) directly so 14–15 MCP schemas are never loaded into every turn.
-> 2. **v0.5.0 CLI Flag Safety:** Before passing optional flags such as `--hooks` (on `init`) or `--changed` (on `audit`), run `ohmyrust <subcommand> --help` first and fall back to verified v0.5.0 flags if absent.
-> 3. **Linker & Wrapper:** Keep Ubuntu native `/usr/bin/cc` + `rustc` built-in `rust-lld` and single `RUSTC_WRAPPER=sccache` (`CARGO_INCREMENTAL=0`, `CARGO_BUILD_JOBS=2`).
 
 # ohmyrust
 
 Actionable Rust engineering workflow for AI coding agents: **bootstrap -> audit -> iterate -> clean -> gate**, backed by a zero-dependency pure-Rust `ohmyrust` CLI and persistent project memory (`.ohmyrust/project.json`).
 
-## CLI Execution & Commands (Meta Muse CLI-Only)
+## MCP-First Execution & Commands
 
-On Meta Muse, **ALWAYS use the `ohmyrust` CLI directly** (MCP server is intentionally disabled to save context tokens). Reference subcommands: (`ohmyrust_doctor`, `ohmyrust_init`, `ohmyrust_audit`, `ohmyrust_investigate`, `ohmyrust_prescribe`, `ohmyrust_improve`, `ohmyrust_waive`, `ohmyrust_fix`, `ohmyrust_gate`, `ohmyrust_inspect`, `ohmyrust_deps`, `ohmyrust_timings`, `ohmyrust_port`, `ohmyrust_clean`, `ohmyrust_new`) — invoke them via the `ohmyrust` CLI binary in bash.
+If the `ohmyrust` MCP server is connected, **automatically prefer its native MCP tools** (`ohmyrust_doctor`, `ohmyrust_init`, `ohmyrust_audit`, `ohmyrust_investigate`, `ohmyrust_prescribe`, `ohmyrust_improve`, `ohmyrust_waive`, `ohmyrust_fix`, `ohmyrust_gate`, `ohmyrust_inspect`, `ohmyrust_deps`, `ohmyrust_timings`, `ohmyrust_port`, `ohmyrust_clean`, `ohmyrust_new`) instead of spawning shell commands. Fall back to the `ohmyrust` CLI when MCP is not configured.
 
 Auto-install into all detected harnesses (`claude`, `codex`, `gemini`, `antigravity`, `antigravity-cli`, `cursor`, `opencode`, `copilot`):
 ```bash
-# DISABLED ON META MUSE (CLI-only policy — do NOT run ohmyrust mcp install)
+ohmyrust mcp install         # or: ohmyrust install --mcp
 ```
 
 Match the user's intent to a tool or command before editing Rust code:
@@ -29,11 +24,11 @@ Match the user's intent to a tool or command before editing Rust code:
 | `new <kind> <name>` | `ohmyrust new <cli\|lib\|service\|workspace\|rune-gui\|gpui\|iced\|egui> <name> [--cwd <dir>] [--linker mold] [--ci github] --json` | Starting a new Rust project or workspace with strict lints, `deny.toml`, `justfile`, and `.ohmyrust/project.json` already wired |
 | `doctor` | `ohmyrust doctor --json --cwd <root>` | Entering an existing Rust repo: detects installed tools, `RUSTC_WRAPPER` conflicts, `tokio` full-in-lib bloat, edition, and workspace state |
 | `init` | `ohmyrust init --cwd <root> --apply [--linker mold] [--ci github] [--hooks]` | Retrofitting an existing Rust repo with `BeautifulRust` lints, `clippy.toml`, `deny.toml`, `justfile`, CI, git/agent hooks, and `.ohmyrust/project.json` |
-| `audit` | `ohmyrust audit --cwd <root> [--changed] [--strict] [--format sarif\|github] [--min-score N] [--rule R1,R2] [--exclude d1,d2] [--list-rules] --json` | Sub-50ms parallel zero-compile scan for 29 anti-patterns & anti-cheat rules (`PROD_UNWRAP`, `MUTEX_ACROSS_AWAIT`, `BROAD_ALLOW_SUPPRESSION`, `TRIVIAL_WAIVER_REASON`, `WEAK_SAFETY_COMMENT`, etc.) + `// ohmyrust:allow RULE reason="..."` inline waivers and optional root `.ohmyrustignore` path prefixes |
+| `audit` | `ohmyrust audit --cwd <root> [--changed] [--strict] [--format sarif\|github] [--min-score N] [--rule R1,R2] [--exclude d1,d2] [--list-rules] --json` | Sub-50ms parallel zero-compile scan for 24 anti-patterns & anti-cheat rules (`PROD_UNWRAP`, `MUTEX_ACROSS_AWAIT`, `BROAD_ALLOW_SUPPRESSION`, `TRIVIAL_WAIVER_REASON`, `WEAK_SAFETY_COMMENT`, etc.) + `// ohmyrust:allow RULE reason="..."` inline waivers |
 | `investigate` | `ohmyrust investigate --cwd <root> [--rule R] [--finding ID] [--scope production\|all] [--context N] [--save] --json` | Collecting stable case IDs, source evidence, scope, and diagnosis questions |
-| `prescribe` | `ohmyrust prescribe --cwd <root> [--case ID] [--severity error\|warn] [--scope production\|test\|bench\|example\|build-script] [--diagnoses FILE.json] --json` | Ranking rule-specific remedies, alternatives, and verification criteria |
+| `prescribe` | `ohmyrust prescribe --cwd <root> [--case ID] [--diagnoses FILE.json] --json` | Ranking rule-specific remedies, alternatives, and verification criteria |
 | `improve` | `ohmyrust improve --cwd <root> --case ID [--plan\|--apply\|--verify] [--gate] --json` | Previewing one case, applying an approved allowlisted edit, or verifying an approved patch |
-| `waive` | `ohmyrust waive <RULE_ID> --reason "..." [--file <path>] [--expires YYYY-MM-DD] --cwd <root>` | Recording a justified rule waiver in `.ohmyrust/project.json` (expired waivers no longer suppress findings) |
+| `waive` | `ohmyrust waive <RULE_ID> --reason "..." [--file <path>] --cwd <root>` | Recording a justified rule waiver in `.ohmyrust/project.json` |
 | `fix` | `ohmyrust fix --cwd <root> [--apply] [--resolve-wrapper kache] [--pin-git] [--json]` | Applying safe `init` configs, `cargo fmt`, `cargo clippy --fix`, `RUSTC_WRAPPER` resolution, git dep pinning, `#[allow]` reasons, and re-auditing |
 | `deps` | `ohmyrust deps --cwd <root> [--json]` | Parsing `Cargo.lock` for duplicate crate versions, `openssl-sys`, and offline `cargo audit` findings |
 | `timings` | `ohmyrust timings --cwd <root> [--run] [--json]` | Parsing `cargo build --timings` to aggregate slowest compiled crates |

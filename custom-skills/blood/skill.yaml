@@ -1,0 +1,10 @@
+name: blood
+version: "0.0.28"
+description: "Write, build and test programs in the Blood language. Use for any *.blood file, workspace.blood or package.blood, or when the user asks for Blood."
+triggers:
+  - "Blood"
+  - ".blood"
+  - "workspace.blood"
+exclusions:
+  - "code in Rust, Python or TypeScript"
+entrypoint: SKILL.md

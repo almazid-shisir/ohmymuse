@@ -1,0 +1,12 @@
+{
+  "name": "ohmymuse-node-tools",
+  "private": true,
+  "description": "Node programs of this computer: Context7, Bloodwright with Blood Browser, Playwright. Kept in the home folder.",
+  "dependencies": {
+    "@context-dot-dev/blood-browser": "0.1.14",
+    "@playwright/cli": "0.1.27",
+    "@playwright/test": "1.66.1",
+    "bloodwright-core": "0.7.0",
+    "ctx7": "0.13.10"
+  }
+}

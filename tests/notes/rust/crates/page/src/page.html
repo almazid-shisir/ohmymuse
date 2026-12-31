@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Notes</title>
+<style>body{font:18px/1.5 system-ui;max-width:36rem;margin:2rem auto;padding:0 1rem}li{padding:.4rem 0;overflow-wrap:anywhere}</style>
+<h1>Notes</h1>
+<form id="write"><label>Note <input name="text" autocomplete="off"></label> <button>Save</button></form>
+<p><label>Search <input id="search" type="search"></label></p>
+<ul id="list"></ul>
+<script>
+const list = document.getElementById("list"), search = document.getElementById("search"), form = document.getElementById("write");
+async function show() {
+  const notes = await (await fetch("/notes?q=" + encodeURIComponent(search.value))).json();
+  list.replaceChildren(...notes.map(n => Object.assign(document.createElement("li"), { textContent: n.text })));
+}
+form.onsubmit = async event => {
+  event.preventDefault();
+  const answer = await fetch("/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: form.text.value }) });
+  if (answer.ok) { form.reset(); await show(); }
+};
+search.oninput = show;
+show();
+</script>
+</html>

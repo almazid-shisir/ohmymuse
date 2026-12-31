@@ -1,0 +1,15 @@
+[package]
+name = "notes"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = { workspace = true }
+notes-core = { path = "../core" }
+notes-find = { path = "../find" }
+notes-page = { path = "../page" }
+notes-write = { path = "../write" }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

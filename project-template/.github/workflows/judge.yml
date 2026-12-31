@@ -1,0 +1,33 @@
+name: Judge
+# GitHub always takes this file from main, so a pull request cannot change it.
+# It never runs code from the pull request. It only compares files and reports.
+on:
+  workflow_run:
+    workflows: [Gate]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
+  statuses: write
+jobs:
+  judge:
+    # A cancelled run was replaced by a newer one, which reports for itself.
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RESULT: ${{ github.event.workflow_run.conclusion }}
+          RUN: ${{ github.event.workflow_run.id }}
+          URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          git fetch -q origin "$SHA"
+          bash tools/judge.sh
