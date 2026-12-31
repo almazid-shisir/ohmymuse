@@ -1,5 +1,4 @@
 name: Kit
-run-name: "kit:${{ github.base_ref || github.ref_name }}"
 on:
   pull_request:
   push:

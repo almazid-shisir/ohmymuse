@@ -6,6 +6,7 @@ on:
     workflows: [Gate]
     types: [completed]
 permissions:
+  actions: read
   contents: read
   statuses: write
 jobs:
@@ -25,7 +26,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           RESULT: ${{ github.event.workflow_run.conclusion }}
-          TITLE: ${{ github.event.workflow_run.display_title }}
+          RUN: ${{ github.event.workflow_run.id }}
           URL: ${{ github.event.workflow_run.html_url }}
         run: |
           git fetch -q origin "$SHA"

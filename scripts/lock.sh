@@ -91,7 +91,7 @@ test)
   [ -n "$state" ] || die "LOCK FAILED: the judge never answered. Is .github/workflows/judge.yml in main, and are Actions on?"
   [ "$state" = failure ] || die "LOCK FAILED: the judge said $state to a broken test."
   [ "$merge" = blocked ] || die "LOCK FAILED: the judge is red, but GitHub would still merge it ($merge). Run: lock.sh on"
-  run="$(gh api "repos/$repo/actions/runs?head_sha=$sha&event=pull_request" --jq '[.workflow_runs[] | select(.name == "Gate")][0].id')"
+  run="$(gh api "repos/$repo/actions/runs?head_sha=$sha&event=pull_request" --jq '[.workflow_runs[] | select(.path == ".github/workflows/gate.yml")][0].id')"
   job="$(gh api "repos/$repo/actions/runs/$run/jobs" --jq '.jobs[0].id')"
   log="$(gh api "repos/$repo/actions/jobs/$job/logs")"
   [[ "$log" == *lock_test_must_fail* ]] || die "LOCK UNSURE: GitHub is red, but not because of the broken test. Read the log of run $run."

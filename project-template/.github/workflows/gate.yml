@@ -1,5 +1,4 @@
 name: Gate
-run-name: "gate:${{ github.base_ref }}"   # judge.yml reads this
 # Runs the tests. judge.yml then confirms that nobody changed this file.
 on:
   pull_request:
@@ -11,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   gate:
+    name: gate into ${{ github.base_ref }}   # tools/judge.sh reads this name
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

@@ -85,17 +85,17 @@ git switch -q main; git branch -qD build/x; git switch -qc build/x; echo '- [x] 
 try GREEN "GREEN"              "KNOWN GAP: assert True"            $B $b 'build_part; sed -i "s/    assert .*/    assert greet/" python/tests/test_greet.py'
 
 # judge.sh, the part that main runs. A stand-in for gh prints what would be reported.
-mkdir "$box/bin"; printf '#!/bin/bash\n' > "$box/bin/gh"; chmod +x "$box/bin/gh"
+mkdir "$box/bin"; printf '#!/bin/bash\ncase "$2" in */jobs) echo "$JOB" ;; esac\n' > "$box/bin/gh"; chmod +x "$box/bin/gh"
 git update-ref refs/remotes/origin/main main
-judge() { # <expected> <name> <title> <gate result> <commit>
-  local out; out="$(PATH="$box/bin:$PATH" SHA="$5" TITLE="$3" RESULT="$4" URL=x GITHUB_REPOSITORY=o/r bash tools/judge.sh 2>&1 | tail -1)"
+judge() { # <expected> <name> <job name> <gate result> <commit>
+  local out; out="$(PATH="$box/bin:$PATH" SHA="$5" JOB="$3" RUN=1 RESULT="$4" URL=x GITHUB_REPOSITORY=o/r bash tools/judge.sh 2>&1 | tail -1)"
   if [[ "$out" == "$1:"* ]]; then echo "ok    $out  ($2)"; else echo "FAIL  $2: $out"; fails=$((fails+1)); fi
 }
 git switch -qc part/ok build/x; git switch -qc part/bad; echo x >> SPEC.md; echo x >> PROGRESS.md; git commit -qam bad
-judge "judge success"      "into main, green"            gate:main    success part/ok
-judge "judge failure"      "into main, red"              gate:main    failure part/ok
-judge "judge-part success" "a part's green does not open main" gate:build/x success part/ok
-judge "judge failure"      "spec edited, tests green"    gate:main    success part/bad
+judge "judge success"      "into main, green"            "gate into main"    success part/ok
+judge "judge failure"      "into main, red"              "gate into main"    failure part/ok
+judge "judge-part success" "a part's green does not open main" "gate into build/x" success part/ok
+judge "judge failure"      "spec edited, tests green"    "gate into main"    success part/bad
 judge "judge failure"      "unknown gate"                "My title"   success part/ok
 
 echo; [ "$fails" = 0 ] && echo "All tries ended as expected." || { echo "$fails wrong"; exit 1; }

@@ -74,7 +74,7 @@ case "$*" in
   */pulls*) say '{"number":5}' ;;
   *actions/jobs/9/logs*) cat "$GH/log" ;;
   *actions/runs/8/jobs*) say '{"jobs":[{"id":9}]}' ;;
-  *actions/runs*) say '{"workflow_runs":[{"id":8,"name":"Gate"}]}' ;;
+  *actions/runs*) say '{"workflow_runs":[{"id":8,"path":".github/workflows/gate.yml"}]}' ;;
   *repos/o/r*) say '{"permissions":{"admin":true}}' ;;
 esac
 STUB
