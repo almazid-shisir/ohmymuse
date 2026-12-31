@@ -212,7 +212,8 @@ def read(source):
     for cells in table(section(lines, "Dependencies")):
         cells += [""] * (5 - len(cells))
         if cells[0].lower() not in NOTHING:
-            spec.needs.append(Need(code(cells[0]), cells[1].strip("` ").lower(), code(cells[2]), code(cells[3]), cells[4]))
+            place = cells[1].strip("` ").lower()
+            spec.needs.append(Need(code(cells[0]), place, cells[2] if place == "account" else code(cells[2]), code(cells[3]), cells[4]))
     for i, cells in enumerate((c for c in table(section(lines, "Risks")) if c[0].lower() not in NOTHING), 1):
         cells += [""] * (4 - len(cells))
         spec.risks.append(Risk(i, *cells[:4]))

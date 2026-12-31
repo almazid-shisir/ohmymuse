@@ -55,11 +55,6 @@ sed -i '/roles\/security-reviewer\.md/d' "$book/agents/README.md"
 
 perl -0pi -e 's/ \[Security reviewer\]\(agents\/roles\/security-reviewer\.md\)\n  fits any outside contribution: [^\n]*\n/\n/' "$book/beyond-code.md"
 
-# Claude gets spec-forge as one folder, so it carries its own copy of two pages.
-mkdir -p "$out/brain1/spec-forge/references"
-cp "$out/library/superpowers/brainstorming/SKILL.md" "$out/brain1/spec-forge/references/brainstorming.md"
-cp "$book/checks.md" "$out/brain1/spec-forge/references/checks.md"
-
 # Skills for one kind of work. skill.yaml is ours: Muse needs it to know when to load the skill.
 copy custom-skills/ohmyrust agnogad/ohmyrust 2b9630b6db5f7510e5e40d2660217bc18c85355f skills/ohmyrust
 copy custom-skills/frontend-design anthropics/skills 719bc4d770751e89b8937629f83a2f87bcdef070 skills/frontend-design
@@ -72,7 +67,7 @@ copy custom-skills/python-pro Jeffallan/claude-skills 2a775921812cc1621a104c29ad
 
 [ "$out" != "$root" ] || { echo "Copied. Look at git diff, then run tests/library-test.sh."; exit 0; }
 bad=0
-for d in "$out"/library/*/ "$out"/brain1/spec-forge/references/ "$out"/custom-skills/*/; do
+for d in "$out"/library/*/ "$out"/custom-skills/*/; do
   rel="${d#"$out"/}"
   diff -r -x skill.yaml "$d" "$root/$rel" || bad=1
 done

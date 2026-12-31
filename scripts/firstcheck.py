@@ -17,7 +17,7 @@ from pathlib import Path
 
 import brief
 import spec as specs
-from spec import STACKS, alive, git
+from spec import STACKS, alive, git, stop
 
 WORK = brief.WORK
 DONE, START, BUSY, USER = 0, 10, 11, 12
@@ -166,25 +166,42 @@ def computer(results):
 
 # ---------------------------------------------------------------- the trials of the agents
 
+def risk_name(r):
+    return f"risk-{r.number}-{digest(r.question, r.trial, r.passes)[:4]}"
+
+
+def need_name(n):
+    return f"need-{slug(n.name)}-{need_key(n)[:4]}"
+
+
 def questions(b, found):
     """What agents must find out: each risk of the spec, and a way around each dependency that did not work."""
-    asks = {f"risk-{r.number}-{digest(r.question, r.trial, r.passes)[:4]}":
+    asks = {risk_name(r):
             (f"Risk {r.number}, {r.name}", f"answer this: {r.question} The smallest trial, as the spec sees it: {r.trial}. It passes when: {r.passes}") for r in b.spec.risks}
     for n in b.spec.needs:
         result = found.get(n.name)
         if result and not result["ok"] and n.place != "account":
-            asks[f"need-{slug(n.name)}-{need_key(n)[:4]}"] = (
+            asks[need_name(n)] = (
                 f"Dependency {n.name}", (f"`{n.name}` ({n.why or n.place}) did not work with `{n.install}`. The log is {result['log']}. Find out why, and find a version, a setting or "
                                          "another library that gives the user the same result. Prove it with a small program that uses it the way the spec needs"))
     return asks
 
 
 def forget(b, name):
-    """Try one question again."""
-    for f in b.folder.glob(f"{name}*"):
-        f.unlink()
+    """Try one row again, after the user answered or did something about it. The short names work too: risk-1, need-stripe."""
+    names = {x: risk_name(r) for r in b.spec.risks for x in (f"risk-{r.number}", risk_name(r))}
+    for n in b.spec.needs:
+        names |= dict.fromkeys((f"need-{slug(n.name)}", need_name(n)), need_name(n))
+        if names.get(name) == need_name(n):
+            (Results(b.top).folder / f"{need_key(n)}.json").unlink(missing_ok=True)
+    if name not in names:
+        stop(f"SPEC.md has no part and no row `{name}`. It has: {', '.join([p.id for p in b.spec.parts] + [x for x in names if x not in names.values()])}")
+    name = names[name]
+    for f in [*b.folder.glob(f"{name}-*"), b.folder / f"{name}.note"]:
+        f.unlink(missing_ok=True)
     git(b.top, "rm", "-q", "--ignore-unmatch", "FIRST-CHECK.md", check=False)
     git(b.top, "commit", "-q", "-m", "first check: one question starts over", check=False)
+    return name
 
 
 def key_of(spec):
@@ -268,7 +285,7 @@ def report(b, key, results, found, gate, answers):
             know.append(f"- {title}: {first} {'' if re.fullmatch(r'(?i)changed: *nothing\.?', changed) else changed} The trial is in {room(b.top) / name}.".replace("  ", " "))
         pages += ["", f"### {title}", "", text or "No report."]
     for n in b.spec.needs:
-        result, name = found[n.name], f"need-{slug(n.name)}-{need_key(n)[:4]}"
+        result, name = found[n.name], need_name(n)
         if result["ok"]:
             row(f"Dependency {n.name}", True, result["seen"])
             know.append(f"- {n.name} works here: `{n.install}`. Seen: {result['seen']}" if n.place != "account" else f"- {n.name} is connected")

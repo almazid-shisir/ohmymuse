@@ -17,7 +17,7 @@ echo one > a.txt; printf '#!/bin/sh\n' > run.sh; chmod +x run.sh; cp "$kit/tests
 git add -A; git commit -qm start; git push -q -u origin main; git switch -qc build/shop; git push -q -u origin build/shop; git config core.hooksPath tools/hooks
 git worktree add -q -b part/02-login .worktrees/02-login; git worktree add -q -b part/03-done .worktrees/03-done
 echo two > .worktrees/02-login/new.txt; echo changed > .worktrees/02-login/a.txt; rm .worktrees/02-login/run.sh; mkdir -p .worktrees/02-login/target; echo big > .worktrees/02-login/target/x
-(cd .worktrees/03-done && echo done > done.txt && git add -A && git commit -qm done); git merge -q --no-edit part/03-done; git push -q
+(cd .worktrees/03-done && echo ready > done.txt && git add -A && git commit -qm ready); git merge -q --no-edit part/03-done; git push -q
 git -C .worktrees/02-login add new.txt; before="$(git -C .worktrees/02-login status --porcelain)"
 
 "$bin/sync.sh" add shop; "$bin/sync.sh" once; rc=$?
@@ -56,7 +56,7 @@ ok "and the save goes on"                         "[ $rc = 0 ] && git fetch -q &
 # the background job: one at a time, and it can be stopped
 export SYNC_EVERY=1; "$bin/sync.sh" start; one="$(cat "$w/.ohmymuse/sync/pid")"; "$bin/sync.sh" start
 ok "it runs once in the background"               "[ $one = \$(cat $w/.ohmymuse/sync/pid) ] && [[ \"\$('$bin/sync.sh' status)\" == *'is running'* ]]"
-echo six >> .worktrees/02-login/new.txt; for _ in $(seq 20); do sleep 1; git fetch -q; git show origin/backup/part/02-login:new.txt | grep -q six && break; done
+echo six >> .worktrees/02-login/new.txt; for _ in $(seq 20); do sleep 1; git fetch -q; grep -q six <<<"$(git show origin/backup/part/02-login:new.txt)" && break; done
 ok "it saves by itself"                           "git show origin/backup/part/02-login:new.txt | grep -q six"
 "$bin/sync.sh" stop; ok "it stops"                "[[ \"\$('$bin/sync.sh' status)\" == *'NOT running'* ]]"
 

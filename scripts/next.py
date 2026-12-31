@@ -6,7 +6,8 @@ step that needs no judgment (the first check, pull requests, merges, ticks) and 
 start now. Inside the project, or with its name at the end:
   next.py                           do the next steps, and print what to start
   next.py --wait                    the same, but come back only when there is something to start or to tell
-  next.py again <part> ["<text>"]   start a part over that waited for the user, with what they said
+  next.py again <part> ["<text>"]   start a part over that waited for the user, with what they said. Also for a row
+                                    of the first check: risk-1, or need-<name> for a dependency or an account
   next.py agents <number>           the most agents at the same time. Without it: 6, and 2 more for every 6 parts that are in, up to 10
   next.py pause | go                switch the automatic wake-ups off and on
 These change nothing: --short (one line), --page (muse.md), --wake (for the hook: exit 10 when a build
@@ -622,12 +623,14 @@ def main():
         return 0
     if what == "again":
         part = args.pop(0) if args else stop("which part? next.py again <part> \"<what the user said>\"")
-        text = args.pop(0) if args and " " in args[0] else ""
+        text = args.pop(0) if len(args) > 1 or (args and not (WORK / "projects" / args[0]).is_dir()) else ""
         top = specs.project(args[0] if args else None)
         b = Build(top)
-        old = b.spec.part(part) or part.startswith(("risk-", "need-")) or stop(f"SPEC.md has no part `{part}`")
         with locked(top.name):
-            b.put_away(part) if old is not True else firstcheck.forget(b, part)
+            if b.spec.part(part):
+                b.put_away(part)
+            else:
+                part = firstcheck.forget(b, part)
             if text:
                 b.folder.mkdir(parents=True, exist_ok=True)
                 (b.folder / f"{part}.note").write_text(text + "\n", encoding="utf-8")

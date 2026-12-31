@@ -1,56 +1,75 @@
 #!/usr/bin/env bash
-# Checks the copies of other people's work, and that a brief can be written for every row of the rulebook.
-set -euo pipefail
+# Checks the briefs: each subagent gets everything it needs in one file, and nothing is left open.
+set -uo pipefail
 kit="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 export HOME OHMYMUSE_KIT="$kit"; HOME="$(mktemp -d)"; trap 'rm -rf "$HOME"' EXIT
 bad=0; n=0
-ok() { n=$((n+1)); echo "ok   $*"; }
-fail() { bad=$((bad+1)); echo "FAIL $*"; }
-has() { [[ "$2" == *"$3"* ]] && ok "$1" || { fail "$1: no \"$3\""; }; }
-lacks() { [[ "$2" != *"$3"* ]] && ok "$1" || { fail "$1: found \"$3\""; }; }
+ok() { n=$((n+1)); echo "ok    $*"; }
+fail() { bad=$((bad+1)); echo "FAIL  $*"; }
+has() { [[ "$2" == *"$3"* ]] && ok "$1" || fail "$1: no \"$3\""; }
+lacks() { [[ "$2" != *"$3"* ]] && ok "$1" || fail "$1: found \"$3\""; }
 brief() { python3 "$kit/scripts/brief.py" "$@"; }
-text() { cat "$(sed -E 's/^Read ([^ ]+) before.*/\1/' <<<"$1")"; }
+path() { sed -E 's/^Read ([^ ]+) before.*/\1/' <<<"$1"; }
+text() { cat "$(path "$1")"; }
 
-[ "${1:-}" = --offline ] || { bash "$kit/scripts/update-library.sh" --check >/dev/null && ok "every copy matches its original" || fail "a copy differs from its original"; }
-while read -r _ target repo commit _; do
-  row="$(grep -F "$repo" "$kit/library/README.md" || true)"
-  [[ "$row" == *"${commit:0:7}"* ]] && ok "$target names $repo and its version" || fail "$target: library/README.md lacks $repo or ${commit:0:7}"
-  ls "$kit/$target"/LICENSE* >/dev/null 2>&1 || grep -q '^license:' "$kit/$target/SKILL.md" || fail "$target has no licence"
-done < <(grep -E '^copy ' "$kit/scripts/update-library.sh")
+w="$HOME/workspace"; mkdir -p "$w/projects" "$w/bin"; cp -R "$kit/project-template" "$w/"
+git config --global user.name t; git config --global user.email t@t
+export UV_CACHE_DIR="${UV_CACHE_DIR:-/tmp/uv-cache}"
+bash "$kit/scripts/new-project.sh" greeter --spec "$kit/tests/greeter/SPEC.md" --local >/dev/null || { echo "FAIL  no project"; exit 1; }
+cd "$w/projects/greeter" || exit 1
+printf '[package]\nname = "x"\n' > Cargo.toml; git add -A; git commit -qm rust --no-verify
 
-p="$HOME/workspace/projects/shop"; mkdir -p "$p/tests/acceptance/02-login"; cd "$p"; git init -q -b main
-git config user.name t; git config user.email t@t
-cp "$kit/project-template/REVIEW.md" .; printf '[package]\n' > Cargo.toml
-echo 'exit 1' > tests/acceptance/02-login/run.sh
-sed -e 's/<project>/shop/' -e 's/<user can log in>/a user can log in/' -e 's/| `<paths>` |/| `src\/x\/` |/' "$kit/project-template/SPEC.md" > SPEC.md
-printf '\n### 02-login\n- When the password is wrong, then the page says "wrong password".\n- When it is right, then the page says "hello".\n' >> SPEC.md
-git add -A; git commit -qm start
+git switch -q main; has "nothing is built on main" "$(brief build 02-hello 2>&1)" "git switch build/"; git switch -q build/greeter
+line="$(brief build 02-hello)"; b="$(text "$line")"
+has "one line starts the agent"          "$line" "before anything else. It is your whole task."
+has "it says when it has started"        "$b" "touch $(path "$line" | sed 's/\.md$/.started/')"
+has "goal from the spec"                 "$b" "a greeting with their name"
+has "the part's own rules"               "$b" 'then it prints `Hello, Ada!`'
+has "neighbours and their files"         "$b" '03-bye (python/app/bye.py'
+has "files it may edit"                  "$b" "It may edit: python/app/hello.py"
+has "the rulebook's common rules"        "$b" "Three failed rounds of the same check"
+has "the rulebook's voice"               "$b" "Answer first: result, then evidence"
+has "pstack's worker rules"              "$b" "You are working for the operator"
+has "this kit's overlay"                 "$b" "heavy.sh"
+has "smallest change"                    "$b" "Make the smallest change that meets the task"
+has "the review checklist"               "$b" "someone is greeted by a wrong name"
+has "Rust work reads ohmyrust"           "$b" "custom-skills/ohmyrust/SKILL.md"
+has "Python work reads python-pro"       "$b" "custom-skills/python-pro/SKILL.md"
+has "the report has a file"              "$b" "02-hello-build-1.report.md"
+has "the last line is the task"          "$(tail -2 <<<"$b")" "Build part \`02-hello\`"
+lacks "no slot left open"                "$b" "{GOAL}"
+lacks "no rules about secrets"           "$b" "Never dump the environment"
+[ "$(git -C .worktrees/02-hello branch --show-current)" = part/02-hello ] && ok "own worktree and branch" || fail "own worktree and branch"
+echo half > .worktrees/02-hello/half.txt
+has "a stopped part goes on where it was" "$(text "$(brief build 02-hello)")" "already holds work from a run that stopped"
+printf 'BLOCKED\nno network\n' > "$w/briefs/greeter/02-hello-build-1.report.md"; echo "use the mirror" > "$w/briefs/greeter/02-hello.note"
+b="$(text "$(brief build 02-hello)")"
+has "earlier reports are named"          "$b" "02-hello-build-1.report.md"
+has "what the user said is there"        "$b" "use the mirror"
+printf '# First check\n\n## What the build must know\n\n- idna works here: 3.10\n\n## How the build will go\n' > FIRST-CHECK.md; git add -A; git commit -qm check --no-verify
+has "what the first check found out"     "$(text "$(brief build 03-bye)")" "idna works here: 3.10"
 
-out="$(brief build 02-login 2>&1 || true)"; has "no build on main" "$out" "git switch build/"
-git switch -qc build/first
-line="$(brief build 02-login)"; b="$(text "$line")"
-has "one line starts the builder" "$line" "before anything else"
-has "goal from the spec" "$b" "a user can log in"
-has "the part's own rules" "$b" 'the page says "wrong password"'
-has "neighbours are named" "$b" "03-catalog"
-has "the rulebook's common rules" "$b" "Three failed rounds of the same check"
-has "the rulebook's voice" "$b" "Answer first: result, then evidence"
-has "pstack's worker rules" "$b" "You are working for the operator"
-has "this kit's overlay" "$b" "heavy.sh"
-has "smallest change" "$b" "Make the smallest change that meets the task"
-has "the review checklist" "$b" "Review instructions"
-has "Rust work reads ohmyrust" "$b" "custom-skills/ohmyrust/SKILL.md"
-has "the last line is the task" "$(tail -2 <<<"$b")" "Build part \`02-login\`"
-lacks "no slot left open" "$b" "{GOAL}"
-lacks "no secrets section" "$b" "Never dump the environment"
-[ "$(git -C .worktrees/02-login branch --show-current)" = part/02-login ] && ok "own worktree and branch" || fail "own worktree and branch"
-has "a cut-off part goes on" "$(text "$(brief build 02-login)")" "cut off"
-has "review names the commit" "$(text "$(brief review 02-login)")" "$(git rev-parse part/02-login)"
-v="$(text "$(brief verify 02-login)")"; has "verify lists each claim" "$v" '(2) When it is right'
-has "fix asks what is wrong" "$(brief fix 02-login 2>&1 || true)" "say what is wrong"
-has "fix carries the bug" "$(text "$(brief fix 02-login GOAL="login says hello to everyone")")" "hello to everyone"
-has "merge" "$(text "$(brief merge 02-login)")" "Merge build/first into part/02-login"
-has "a missing slot is named" "$(brief web-researcher GOAL=x 2>&1 || true)" 'BUDGET="..."'
+(cd .worktrees/02-hello && git add -A && git commit -qm hello --no-verify)
+r="$(text "$(brief review 02-hello)")"
+has "review names the commit"            "$r" "$(git rev-parse part/02-hello)"
+has "review changes nothing"             "$r" "Change no files that git tracks."
+has "its verdict stands in line 1"       "$r" "Line 1 is MERGE, CHANGES NEEDED, BLOCKED or FLAGGED"
+v="$(text "$(brief verify 02-hello)")"
+has "verify lists each claim"            "$v" '(2) When the name is missing'
+lacks "a tester writes no tests"         "$v" "Write the failing test first"
+has "fix asks what is wrong"             "$(brief fix 02-hello 2>&1)" "say what is wrong"
+has "fix carries the bug"                "$(text "$(brief fix 02-hello GOAL="hello is said to everyone")")" "hello is said to everyone"
+has "merge"                              "$(text "$(brief merge 02-hello)")" "Merge build/greeter into part/02-hello"
+has "the last part builds the whole"     "$(text "$(brief build goal)")" "write README.md"
+t="$(text "$(brief trial risk-1 GOAL="answer this: is it fast?")")"
+has "a trial has its question"           "$t" "answer this: is it fast?"
+has "and its own folder"                 "$t" "$w/trials/greeter/risk-1"
+has "and Lex Christopherson's method"    "$t" "library/gsd/spike.md"
+has "a missing slot is named"            "$(brief web-researcher GOAL=x 2>&1)" 'BUDGET="..."'
+has "an unknown row is refused"          "$(brief wizard 2>&1)" "there is no row called wizard"
+one="$(head -1 "$(path "$(brief review 02-hello)")")"; echo merged > other.txt; git add -A; git commit -qm other --no-verify; git -C .worktrees/02-hello merge -q --no-edit build/greeter
+two="$(head -1 "$(path "$(brief review 02-hello)")")"
+[ "$(grep -o '"change": "[^"]*"' <<<"$one")" = "$(grep -o '"change": "[^"]*"' <<<"$two")" ] && [ "$one" != "$two" ] && ok "a merged base is not a new change" || fail "a merged base is not a new change: $one $two"
 
 for page in "$kit"/library/ai-rulebook/agents/roles/[a-z]*.md; do
   row="$(basename "$page" .md)"; args=()

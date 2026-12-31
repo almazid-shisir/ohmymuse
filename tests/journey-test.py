@@ -222,6 +222,7 @@ def main():
     run("gh", "api", "-X", "PUT", f"repos/someone/greeter/pulls/{len(json.loads((BOX / 'hub/db.json').read_text())['pulls'])}/merge", "-f", "merge_method=merge")
     spec.write_text(spec.read_text().replace("`Hello, Ada!`", "`Hello, Ada!` with a big H")
                     .replace("\n## Parts\n", "| Clocks | Given two time zones, when Clocks are read, then are they the same? | `date` twice | the numbers match |\n\n## Parts\n", 1))
+    spec.write_text(re.sub(r"(\| jq \| computer .*\n)", r"\1| mail | account | open the mail page and copy the key to `~/mail-key` | `test -s ~/mail-key` | sends the greeting |\n", spec.read_text(), count=1))
     run(BIN / "new-project.sh", "greeter", "--spec", spec)
     ENV["FAKE_MINUTES"] = "0"
     code, out, started = step()
@@ -230,6 +231,14 @@ def main():
     ask = re.search(r"again <name>.*", out)
     ok("a trial that Muse stopped waits for the user", code == 12 and "FOR THE USER" in out and bool(ask) and not started, out)
     run(sys.executable, BIN / "next.py", "again", re.search(r"^- (risk-2-\w+)", out, re.MULTILINE)[1], "yes, look at the clock", "greeter")
+    code, out, started = until("FOR THE USER")
+    text = (P / "FIRST-CHECK.md").read_text()
+    ok("an account that is not connected stops the build", code == 12 and not started and "Verdict: FAIL" in text and "Account mail" in text and "open the mail page" in text, out + text)
+    (HOME / "mail-key").write_text("1")   # the user connects it
+    code, out = run(sys.executable, BIN / "next.py", "again", "need-mails", "greeter")
+    ok("a wrong name is answered with the right ones", code != 0 and "need-mail" in out, out)
+    code, out = run(sys.executable, BIN / "next.py", "again", "need-mail", "done", "greeter")
+    ok("one word from the user is enough", code == 0 and "starts over" in out, out)
     code, out, started = until("FINISHED")
     ok("without GitHub's minutes the gate runs here, and the build still ends", code == 0 and list((WORK / "briefs/greeter").rglob("goal-gate-*.log")), out)
 

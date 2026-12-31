@@ -38,7 +38,7 @@ case "${1:-start}" in
     if finish; then echo "GitHub: connected as $(cat "$state/github.user")"
     else
       unset GH_TOKEN GITHUB_TOKEN   # with one of these set, gh refuses to log in
-      extra=(); ! gh auth login --help 2>/dev/null | grep -q -- --no-expiring || extra=(--no-expiring)
+      extra=(); [[ "$(gh auth login --help 2>/dev/null)" != *--no-expiring* ]] || extra=(--no-expiring)
       if start github "login/device" gh auth login --web --hostname github.com --git-protocol https --scopes workflow "${extra[@]}"; then
         echo "GitHub: open https://github.com/login/device and enter the code $(grep -oE '[A-Z0-9]{4}-[A-Z0-9]{4}' "$state/github.log" | head -1)"
       else echo "GitHub: the login did not start:"; tail -5 "$state/github.log"; fi

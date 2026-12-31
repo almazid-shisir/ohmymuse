@@ -23,10 +23,10 @@ g() { git -c core.hooksPath=/dev/null -c gc.auto=0 "$@"; }
 send() { timeout 180 git -c core.hooksPath=/dev/null push -q origin "$1:refs/heads/$2" 2>&1; }
 
 snapshot() { # <tree> <head or nothing> <parent or nothing> <message>
-  local p=(); [ -z "$3" ] || p+=(-p "$3")
-  if [ -n "$2" ] && { [ -z "$3" ] || ! g merge-base --is-ancestor "$2" "$3" 2>/dev/null; }; then p+=(-p "$2"); fi
+  local parents=(); [ -z "$3" ] || parents+=(-p "$3")
+  if [ -n "$2" ] && { [ -z "$3" ] || ! g merge-base --is-ancestor "$2" "$3" 2>/dev/null; }; then parents+=(-p "$2"); fi
   GIT_AUTHOR_NAME="Muse live save" GIT_AUTHOR_EMAIL="save@ohmymuse.invalid" GIT_COMMITTER_NAME="Muse live save" \
-    GIT_COMMITTER_EMAIL="save@ohmymuse.invalid" g commit-tree "$1" "${p[@]}" -m "$4"
+    GIT_COMMITTER_EMAIL="save@ohmymuse.invalid" g commit-tree "$1" "${parents[@]}" -m "$4"
 }
 push_tree() { # <remote branch> <tree> <head or nothing> <message>: add one snapshot on top of what GitHub has
   local ref="refs/ohmymuse/saved/$1" last commit out
@@ -109,7 +109,7 @@ restore() { # <owner/name>
     if [ "$folder" != . ]; then
       # A part that was merged with nothing left over stays finished.
       if [ "$(git rev-parse "$head^{tree}")" = "$(git rev-parse "$commit^{tree}")" ] &&
-         git for-each-ref --format='%(refname)' --contains "$head" refs/remotes/origin/main 'refs/remotes/origin/build/*' | grep -q .; then continue; fi
+         [ -n "$(git for-each-ref --format='%(refname)' --contains "$head" refs/remotes/origin/main 'refs/remotes/origin/build/*')" ]; then continue; fi
       git worktree add -q -B "$branch" "$folder" "$head" || continue
     elif [[ "$branch" == detached-* ]]; then git checkout -q "$head"
     else git checkout -q -B "$branch" "$head"; fi

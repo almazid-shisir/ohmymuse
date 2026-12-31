@@ -72,6 +72,7 @@ step 2 "Installing the kit's own scripts, library and project template"
 mkdir -p "$w"/{bin,projects,custom-skills,pixi-global,node-tools,backups} "$HOME"/{.pixi/bin,.cargo/bin,.rustup,memory/topics} "$HOME/.local/share/fonts"
 echo "$kit" > "$state/kit"   # ready.sh continues from here after a reset
 for f in "$kit"/scripts/*; do
+  [ -f "$f" ] || continue
   case "$(basename "$f")" in bootstrap.sh|update-library.sh) ;; *) install -m 0755 "$f" "$w/bin/$(basename "$f")" ;; esac
 done
 for d in library project-template; do rm -rf "${w:?}/$d.new"; cp -a "$kit/$d" "$w/$d.new"; rm -rf "${w:?}/$d"; mv "$w/$d.new" "$w/$d"; done
@@ -150,7 +151,7 @@ if [ "$light" = 1 ]; then note "skipped"
 elif [ -z "$npm_" ]; then later "Context7 and the browsers" "npm is missing on this computer."
 elif [ "$update" = 1 ] || ! node_runs || ! browsers_run; then
   rm -rf "$nt/new"; mkdir -p "$nt/new"
-  names="$(jq -r '.dependencies | keys[]' "$kit/node-tools/package.json")"
+  mapfile -t npm_newest < <(jq -r '.dependencies | keys[] | . + "@latest"' "$kit/node-tools/package.json")
   get() { # <npm words...>: a fresh install next to the old one, which replaces it only when it works
     rm -rf "$nt/new/node_modules"; cp "$kit/node-tools/package.json" "$nt/new/"
     (cd "$nt/new" && npm "$@" --no-audit --no-fund --loglevel=error >/dev/null) || return 1
@@ -164,8 +165,7 @@ elif [ "$update" = 1 ] || ! node_runs || ! browsers_run; then
     node_runs && browsers_run
   }
   back() { [ ! -d "$nt/old" ] || { rm -rf "$nt/node_modules" "$nt"/package*.json; mv "$nt"/old/* "$nt/"; }; }
-  # shellcheck disable=SC2086
-  if [ "$tested" = 0 ] && get install $(printf '%s@latest ' $names); then note "newest versions"
+  if [ "$tested" = 0 ] && get install "${npm_newest[@]}"; then note "newest versions"
   elif cp "$kit/node-tools/package-lock.json" "$nt/new/" && get ci; then note "the versions this kit was tested with"
   else back; later "Context7 or a browser" "See: npm, cdn.playwright.dev"; fi
   rm -rf "$nt/new" "$nt/old"
@@ -207,10 +207,13 @@ done
 step 8 "Installing the files Muse reads in every chat"
 if [ "$native" = 0 ]; then note "skipped"
 else
+  mkdir -p "$state/native"   # what this kit put there, to tell a change of the user from an older version of the kit
   for f in IDENTITY.md SOUL.md; do
-    cmp -s "$kit/native-files/$f" "$HOME/$f" && continue
-    if [ "$repair" = 1 ] && [ -s "$HOME/$f" ]; then continue; fi
-    retire "$HOME/$f"; cp "$kit/native-files/$f" "$HOME/$f"
+    if ! cmp -s "$kit/native-files/$f" "$HOME/$f"; then
+      if [ -s "$HOME/$f" ] && { [ "$repair" = 1 ] || { [ -f "$state/native/$f" ] && ! cmp -s "$state/native/$f" "$HOME/$f"; }; }; then note "$f: kept yours"; continue; fi
+      retire "$HOME/$f"; cp "$kit/native-files/$f" "$HOME/$f"
+    fi
+    cp "$kit/native-files/$f" "$state/native/$f"
   done
   # These two may hold the user's own notes. Replace our block and keep every other line.
   for f in AGENTS.md TOOLS.md; do

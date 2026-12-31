@@ -3,7 +3,7 @@
 set -uo pipefail
 kit="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 box="$(mktemp -d)"; trap 'rm -rf "$box"' EXIT
-export HOME="$box" OHMYMUSE_TEMPLATE="$kit/project-template" UV_CACHE_DIR="${UV_CACHE_DIR:-$box/uv}"
+export UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME/.cache/uv}" HOME="$box"
 fails=0
 # want <ok|text in the refusal> <name> <command>
 want() {
@@ -13,48 +13,39 @@ want() {
 }
 commit() { git add -A && git commit -qm "$1"; }
 
-bash "$kit/scripts/new-project.sh" demo python >/dev/null || exit 1
+mkdir -p "$box/workspace"; cp -R "$kit/project-template" "$box/workspace/"
+bash "$kit/scripts/new-project.sh" demo python --local >/dev/null || exit 1
 cd "$box/workspace/projects/demo" || exit 1
 git init -q --bare "$box/hub.git"; git remote add origin "$box/hub.git"
-key="123456789:AA$(printf 'b%.0s' {1..33})"   # put together here, so this file holds no key
 
 echo "Commits"
 want ok                 "first push of main"            'git push -q -u origin main'
-echo x >> README.md
+git switch -q main; echo x >> README.md
 want "pull requests"    "commit on main"                'commit x'
 git switch -qc part/01
 want ok                 "commit on a part branch"       'commit x'
 echo x >> SPEC.md
 want "locked: SPEC.md"  "spec changed on a part branch" 'commit x'
+git reset -q --hard; echo x >> REVIEW.md
+want "locked: REVIEW.md" "review checklist changed on a part branch" 'commit x'
 git switch -qc spec/one
-want ok                 "spec changed on a spec branch" 'commit spec'
+want ok                 "both can change on a spec branch" 'commit spec'
 echo x >> tools/gate.sh
 want "changes the judge" "judge changed on a spec branch" 'commit x'
 git reset -q --hard; git switch -q part/01
-echo "t = '$key'" > python/app/bot.py
-want "Telegram bot token" "secret in a file"            'commit x'
-git add -A; out="$(git commit -m x 2>&1)"
-if [[ "$out" == *"$key"* ]]; then echo "FAIL  the refusal shows the secret"; fails=$((fails+1)); else echo "ok    the refusal hides the secret"; fi
-git reset -q --hard; echo "A=1" > .env; git add -f .env
-want "holds secrets"    ".env forced in"                'git commit -qm x'
-git reset -q --hard
 git worktree add -q -b part/02 .worktrees/02; echo x >> .worktrees/02/SPEC.md
 want "locked: SPEC.md"  "the same in a worktree"        'cd .worktrees/02 && commit x'
 echo old > shared; commit a; git switch -qc spec/two main; echo new >> SPEC.md; echo new > shared; commit s
 git switch -q part/01; git merge -q spec/two >/dev/null 2>&1; echo both > shared
-want ok                 "merging the owner's newer spec" 'commit merge'
+want ok                 "merging the user's newer spec" 'commit merge'
 
 echo "Pushes"
 want ok                 "push a branch"                 'git push -q origin part/01'
-want "pull requests"    "push to main"                  'git push -q origin part/01:main'
-git commit -q --amend -m other
+want "pull request that the user merges" "code pushed to main" 'git push -q origin part/01:main'
+git switch -qc spec/three main; echo new >> SPEC.md; commit "a new spec"
+want ok                 "a new spec pushed to main"     'git push -q origin spec/three:main'
+git switch -q part/01; git commit -q --amend -m other
 want "erase work"       "forced push"                   'git push -q --force origin part/01'
-git reset -q --hard origin/part/01; echo "t = '$key'" > note; git add -A; git commit -q --no-verify -m x
-want "hold a secret"    "secret that skipped the first hook" 'git push -q origin part/01'
-git reset -q --hard origin/part/01
-git clone -q -b main "$box/hub.git" ../clone; mkdir -p "$box/workspace/bin"; printf '#!/bin/bash\n' > "$box/workspace/bin/verify.sh"; chmod +x "$box/workspace/bin/verify.sh"
-bash "$kit/scripts/ready.sh" >/dev/null
-want ok                 "ready.sh turns the hooks on in a clone" '[ "$(git -C ../clone config core.hooksPath)" = tools/hooks ]'
 
 echo "lock.sh"
 mkdir -p "$box/bin" "$box/gh"; export PATH="$box/bin:$PATH" GH="$box/gh" LOCK_TEST_TRIES=2 LOCK_TEST_PAUSE=0

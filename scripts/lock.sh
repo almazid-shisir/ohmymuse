@@ -17,7 +17,9 @@ cmd="${1:-}"; shift || true
 break_test() { # adds a test that must fail
   case "$1" in
     python) printf 'def test_lock_test_must_fail() -> None:\n    assert 1 == 2\n' > python/tests/test_lock.py ;;
-    rust)   mkdir -p rust/tests; printf '#[test]\nfn lock_test_must_fail() {\n    assert_eq!(1, 2);\n}\n' > rust/tests/lock_test.rs ;;
+    rust)   for d in rust/crates/*/; do break; done; mkdir -p "$d/tests"
+            printf '#[test]\nfn lock_test_must_fail() {\n    assert_eq!(1, 2);\n}\n' > "$d/tests/lock_test.rs" ;;
+    blood)  printf '\ntest "lock_test_must_fail" {\n    assert 1 == 2\n}\n' >> "$(git ls-files 'blood/*.blood' | grep -v -e package -e workspace | sed -n 1p)" ;;
     web)    printf 'import { expect, test } from "bun:test";\n\ntest("lock_test_must_fail", () => {\n  expect(1).toBe(2);\n});\n' > web/src/lock.test.ts ;;
   esac
 }
@@ -74,8 +76,8 @@ test)
   }
   trap cleanup EXIT
   git worktree add -q -b "$branch" "$tree" origin/main; cd "$tree"
-  for stack in python rust web ""; do [ -z "$stack" ] || [ ! -d "$stack" ] || break; done
-  [ -n "$stack" ] || die "No python, rust or web folder found, so there is no test to break."
+  for stack in python rust web blood ""; do [ -z "$stack" ] || [ ! -d "$stack" ] || break; done
+  [ -n "$stack" ] || die "No python, rust, web or blood folder found, so there is no test to break."
   break_test "$stack"
   git add -A; git commit -qm "test: a broken test, to see the lock hold"; git push -q origin "$branch"; sha="$(git rev-parse HEAD)"
   pr="$(gh api "repos/$repo/pulls" -f title="Lock test. Do not merge." -f head="$branch" -f base=main \
