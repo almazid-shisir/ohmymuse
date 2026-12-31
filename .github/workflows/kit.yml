@@ -81,6 +81,7 @@ jobs:
         run: |
           mkdir -p "$KIT_HOME/workspace"; cp -R . "$KIT_HOME/workspace/ohmymuse"
           HOME="$(realpath "$KIT_HOME")"; export HOME; unset CARGO_HOME RUSTUP_HOME
+          PATH="$(tr ':' '\n' <<<"$PATH" | grep -vF .cargo/bin | paste -sd:)"   # a new Muse has no Rust
           bash "$HOME/workspace/ohmymuse/scripts/bootstrap.sh" --no-login
       - run: KIT_HOME="$(realpath "$KIT_HOME")" bash ${{ matrix.run }}
 
