@@ -1,0 +1,13 @@
+name: subagent-driven-development
+version: "7.1.0-muse.2"
+description: "Execute independent coding tasks via isolated muse.ai subagents (max depth 2) with implementer + Goldfish QA reviewer handoffs and Beads tracking via bd-safe.sh. Do not use for trivial Tier 0 edits (<30 lines)."
+triggers:
+  - "subagent"
+  - "goldfish qa"
+  - "parallel task"
+  - "tier 2"
+  - "implementer review loop"
+exclusions:
+  - "tier 0 edits under 30 lines"
+  - "live browser tasks"
+entrypoint: SKILL.md

@@ -1,0 +1,27 @@
+# Meta Muse Rust Beast Mode — Standardized Project Recipes (just 1.60+)
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# 15-second container restart recovery + environment doctor
+rehydrate:
+    source "$HOME/workspace/bin/rehydrate.sh" && "$HOME/workspace/bin/verify.sh"
+
+# Atomic single-writer Beads wrapper (Embedded Dolt + flock)
+bd *args:
+    source "$HOME/workspace/bin/rehydrate.sh" && "$HOME/workspace/bin/bd-safe.sh" {{args}}
+
+# Freeze SPEC.md and tests/**/*.rs into .verifier.sha256
+lock:
+    { printf '%s\0' SPEC.md; [ -d tests ] && find tests -maxdepth 3 -type f -name '*.rs' -print0; } | LC_ALL=C sort -z | xargs -0 -r sha256sum > .verifier.sha256
+    @echo "Locked .verifier.sha256"
+
+# Fast inner loop (<50ms static audit + 10% deterministic nextest shard)
+fast:
+    source "$HOME/workspace/bin/rehydrate.sh" && ohmyrust audit --strict --json && cargo nextest run --workspace --partition hash:1/10 --message-format=short
+
+# Full release gate (immutable test checksum + ohmyrust gate receipt)
+verify:
+    source "$HOME/workspace/bin/rehydrate.sh" && sha256sum -c .verifier.sha256 && ohmyrust gate --strict --fail-fast --receipt --json
+
+# Show sccache hit/miss statistics
+stats:
+    source "$HOME/workspace/bin/rehydrate.sh" && sccache --show-stats

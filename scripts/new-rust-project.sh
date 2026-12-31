@@ -51,6 +51,7 @@ cp -a "${TEMPLATE_DIR}/pixi.toml" ./pixi.toml
 cp -a "${TEMPLATE_DIR}/pixi.lock" ./pixi.lock
 sed -i "s/rust-project-template/${PROJECT_NAME}/g" ./pixi.toml
 cp -a "${TEMPLATE_DIR}/SPEC.md.template" ./SPEC.md
+cp -a "${TEMPLATE_DIR}/justfile" ./justfile
 mkdir -p ./docs/solutions ./tests
 cp -a "${TEMPLATE_DIR}/docs/solutions/README.md" ./docs/solutions/README.md
 if [ ! -f ./tests/acceptance_smoke.rs ]; then

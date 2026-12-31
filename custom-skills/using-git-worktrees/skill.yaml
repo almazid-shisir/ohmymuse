@@ -1,0 +1,11 @@
+name: using-git-worktrees
+version: "7.1.0-muse.2"
+description: "Isolated git worktree creation and cleanup for parallel Tier 2 feature branches without dirtying main. Do not use for single-file Tier 0 edits."
+triggers:
+  - "worktree"
+  - "git worktree"
+  - "isolated branch"
+  - "parallel branch"
+exclusions:
+  - "single-file tier 0 edits"
+entrypoint: SKILL.md

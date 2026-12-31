@@ -1,22 +1,38 @@
 #!/usr/bin/env bash
-# Health, persistence, anti-conflict, and token-budget verifier for Meta Muse Rust Beast Mode.
+# Health, persistence, PATH-shadowing, flock, native-skills, and token-budget verifier (v2).
 set -euo pipefail
 
-TARGET_HOME="${HOME:-/home/hatch}"
-if [ -f "${TARGET_HOME}/workspace/bin/rehydrate.sh" ]; then
+export HOME="${HOME:-/home/hatch}"
+if [ -f "${HOME}/workspace/bin/rehydrate.sh" ]; then
   # shellcheck source=/dev/null
-  source "${TARGET_HOME}/workspace/bin/rehydrate.sh"
+  source "${HOME}/workspace/bin/rehydrate.sh"
 fi
 
-echo "=== 1. Persistent Environment Variables ==="
-printf "PIXI_HOME=%s\nPIXI_CACHE_DIR=%s\nCARGO_HOME=%s\nTMPDIR=%s\nRUSTC_WRAPPER=%s\nCARGO_INCREMENTAL=%s\nCARGO_BUILD_JOBS=%s\nLINKER=%s\nRUSTFLAGS=%s\n" \
-  "${PIXI_HOME:-UNSET}" "${PIXI_CACHE_DIR:-UNSET}" "${CARGO_HOME:-UNSET}" "${TMPDIR:-UNSET}" \
+echo "=== 1. Persistent Environment & Safety Checks ==="
+printf "HOME=%s\nUSER=%s\nPIXI_HOME=%s\nCARGO_HOME=%s\nTMPDIR=%s\nRUSTC_WRAPPER=%s\nCARGO_INCREMENTAL=%s\nCARGO_BUILD_JOBS=%s\nLINKER=%s\n" \
+  "${HOME}" "${USER:-UNSET}" "${PIXI_HOME:-UNSET}" "${CARGO_HOME:-UNSET}" "${TMPDIR:-UNSET}" \
   "${RUSTC_WRAPPER:-UNSET}" "${CARGO_INCREMENTAL:-UNSET}" "${CARGO_BUILD_JOBS:-UNSET}" \
-  "${CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER:-UNSET}" "${RUSTFLAGS:-UNSET}"
+  "${CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER:-UNSET}"
 
 if [ "${RUSTC_WRAPPER:-}" = "sccache" ] && [ "${CARGO_INCREMENTAL:-}" != "0" ]; then
   echo "ERROR: CARGO_INCREMENTAL must be 0 when RUSTC_WRAPPER=sccache!" >&2
   exit 1
+fi
+if [ "${TMPDIR:-/tmp}" = "/tmp" ]; then
+  echo "WARN: TMPDIR is pointing to ephemeral 512 MB /tmp!" >&2
+fi
+
+# Verify flock works on persistent /home/hatch
+flock -n "${HOME}/.cache/locks/verify.lock" true && echo "  [OK] flock on persistent ${HOME}/.cache/locks/"
+
+# Verify /opt/hatch/bin is NOT shadowed if present on Meta Muse
+if [ -d "/opt/hatch/bin" ]; then
+  case ":${PATH}:" in
+    *":/opt/hatch/bin:"*"${HOME}/workspace/pixi-global"*)
+      echo "  [OK] /opt/hatch/bin precedes Pixi/Cargo in PATH (zero connector CLI shadowing)" ;;
+    *)
+      echo "  [WARN] /opt/hatch/bin does not precede Pixi/Cargo in PATH!" ;;
+  esac
 fi
 
 echo ""
@@ -43,9 +59,9 @@ echo ""
 echo "=== 3. Native Files Token Budget (<5,000 tokens target) ==="
 total_words=0
 for f in IDENTITY.md SOUL.md USER.md AGENTS.md TOOLS.md MEMORY.md; do
-  if [ -f "${TARGET_HOME}/${f}" ]; then
-    w="$(wc -w < "${TARGET_HOME}/${f}")"
-    l="$(wc -l < "${TARGET_HOME}/${f}")"
+  if [ -f "${HOME}/${f}" ]; then
+    w="$(wc -w < "${HOME}/${f}")"
+    l="$(wc -l < "${HOME}/${f}")"
     total_words=$((total_words + w))
     printf "  %-14s %4d lines  %4d words\n" "${f}" "${l}" "${w}"
   fi
@@ -53,9 +69,14 @@ done
 echo "  TOTAL WORDS: ${total_words} (~$((total_words * 13 / 10)) est. tokens)"
 
 echo ""
-echo "=== 4. Custom Skills & Plugins ==="
-[ -f "${TARGET_HOME}/workspace/custom-skills/ohmyrust/SKILL.md" ] && echo "  [OK] ~/workspace/custom-skills/ohmyrust/SKILL.md" || echo "  [MISS] ohmyrust custom skill"
-[ -f "${TARGET_HOME}/workspace/tools/superpowers/.muse-plugin/plugin.json" ] && echo "  [OK] ~/workspace/tools/superpowers/.muse-plugin/plugin.json" || echo "  [MISS] superpowers plugin"
+echo "=== 4. Native Custom Skills (~/workspace/custom-skills/) ==="
+for sk in ohmyrust systematic-debugging test-driven-development verification-before-completion subagent-driven-development using-git-worktrees requesting-code-review; do
+  if [ -f "${HOME}/workspace/custom-skills/${sk}/SKILL.md" ] && [ -f "${HOME}/workspace/custom-skills/${sk}/skill.yaml" ]; then
+    echo "  [OK] ${sk} (SKILL.md + skill.yaml)"
+  else
+    echo "  [MISS] ${sk}"
+  fi
+done
 
 echo ""
 echo "=== 5. ohmyrust doctor --json ==="

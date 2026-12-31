@@ -12,9 +12,9 @@ description: "Autonomous Rust engineering skill and CLI toolkit for AI coding ag
 
 Actionable Rust engineering workflow for AI coding agents: **bootstrap -> audit -> iterate -> clean -> gate**, backed by a zero-dependency pure-Rust `ohmyrust` CLI and persistent project memory (`.ohmyrust/project.json`).
 
-## MCP-First Execution & Commands
+## CLI Execution & Commands (Meta Muse CLI-Only)
 
-On Meta Muse, **ALWAYS use the `ohmyrust` CLI directly** (MCP server is intentionally disabled to save context tokens). Reference subcommands: (`ohmyrust_doctor`, `ohmyrust_init`, `ohmyrust_audit`, `ohmyrust_investigate`, `ohmyrust_prescribe`, `ohmyrust_improve`, `ohmyrust_waive`, `ohmyrust_fix`, `ohmyrust_gate`, `ohmyrust_inspect`, `ohmyrust_deps`, `ohmyrust_timings`, `ohmyrust_port`, `ohmyrust_clean`, `ohmyrust_new`) instead of spawning shell commands. Fall back to the `ohmyrust` CLI when MCP is not configured.
+On Meta Muse, **ALWAYS use the `ohmyrust` CLI directly** (MCP server is intentionally disabled to save context tokens). Reference subcommands: (`ohmyrust_doctor`, `ohmyrust_init`, `ohmyrust_audit`, `ohmyrust_investigate`, `ohmyrust_prescribe`, `ohmyrust_improve`, `ohmyrust_waive`, `ohmyrust_fix`, `ohmyrust_gate`, `ohmyrust_inspect`, `ohmyrust_deps`, `ohmyrust_timings`, `ohmyrust_port`, `ohmyrust_clean`, `ohmyrust_new`) — invoke them via the `ohmyrust` CLI binary in bash.
 
 Auto-install into all detected harnesses (`claude`, `codex`, `gemini`, `antigravity`, `antigravity-cli`, `cursor`, `opencode`, `copilot`):
 ```bash
