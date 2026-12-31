@@ -22,7 +22,9 @@ mkdir -p "$home/workspace"; cp -R "$kit" "$home/workspace/ohmymuse"
 printf '# MEMORY.md\n- The shop opens at nine.\n' > "$home/MEMORY.md"
 ready='workspace/bin/ready.sh'
 
-muse host 'timeout -s KILL 9 workspace/ohmymuse/scripts/bootstrap.sh'
+# Switch the machine off while step 4 is installing. Waiting for the step works on fast and slow machines.
+muse host 'workspace/ohmymuse/scripts/bootstrap.sh > setup.log 2>&1 &
+  for _ in $(seq 1200); do grep -q "\[4/7\]" setup.log 2>/dev/null && break; sleep 0.1; done; sleep 0.5'
 cut=1; [ -e "$home/workspace/.ohmymuse/done" ] || cut=0; check "setup is cut off in the middle" "$cut"
 muse host "$ready"; check "after the reset, ready.sh finishes the setup" $?
 grep -q "opens at nine" "$home/MEMORY.md" && grep -q "ready.sh" "$home/AGENTS.md"; check "memory kept, rules installed" $?
