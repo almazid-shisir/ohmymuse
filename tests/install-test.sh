@@ -4,6 +4,12 @@ set -euo pipefail
 kit="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 box="$(mktemp -d)"; trap 'rm -rf "$box"' EXIT; export HOME="$box"
 unset CARGO_HOME RUSTUP_HOME PIXI_HOME
+# A new Muse has no Rust, so hide any Rust this machine already has.
+while cargo="$(command -v cargo)"; do
+  drop="$(dirname "$cargo")"
+  PATH="$(tr ':' '\n' <<<"$PATH" | grep -vxF -- "$drop" | paste -sd:)"
+  hash -r
+done
 printf '# MEMORY.md\n\n## Facts\n- The shop opens at nine.\n' > "$HOME/MEMORY.md"
 printf 'old soul\n' > "$HOME/SOUL.md"
 mkdir -p "$HOME/workspace/custom-skills/unslop" "$HOME/workspace/custom-skills/my-own"
