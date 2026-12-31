@@ -24,6 +24,9 @@ sed -n '/^How each task goes:/,/^<!-- ohmymuse end/p' native-files/AGENTS.md | s
 ok "the Work Rules are complete" 'cmp /tmp/$$.one /tmp/$$.two'
 rm -f /tmp/$$.one /tmp/$$.two
 
+# The prompt for Muse stands in two places.
+prompt() { awk '/^```/ {inside = 0} inside; /^```text/ {inside = 1}' "$1" | awk '/^Build the product/ {on = 1} on; /says FINISHED/ {exit}'; }
+ok "the README has the prompt of the Claude skill" '[ -n "$(prompt README.md)" ] && [ "$(prompt README.md)" = "$(prompt claude-skill/muse-architect/SKILL.md)" ]'
 # Every file that our own pages send an agent to is there.
 for f in $(grep -rhoE '~/workspace/(library|custom-skills)/[A-Za-z0-9_./-]+\.md' native-files custom-skills/beast-build library/muse.md scripts claude-skill | sort -u); do
   t="${f#\~/workspace/}"; case "$t" in custom-skills/blood/*) continue ;; esac   # comes with Blood itself
