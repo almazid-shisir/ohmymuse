@@ -34,7 +34,7 @@ Repeat this until `next.py` prints `FINISHED`:
 - **Read each report when it arrives.** Compare it with the others. When two parts disagree about shared data, or the same mistake appears in two parts, start `~/workspace/bin/brief.py fix <part> GOAL="<what you saw, with the output>"`.
 - **A part in its third fix:** read all its reports yourself. Decide whether the way is wrong, and say so in the `GOAL` of the next fix.
 - **`SPEC PROBLEM:`** Check it against `SPEC.md`. When it is real, send it to the user for Claude with the evidence, and keep building what it does not touch.
-- **Something is missing:** find it yourself. Look it up with `ctx7` (the `find-docs` skill), then in its repository on GitHub. Install it with `~/workspace/bin/add-tool.sh`, or add the library in the part that uses it. When it does not work, take one that gives the user the same result and write down why.
+- **Something is missing:** find it yourself. Look it up with `ctx7` (the `find-docs` skill), then in its repository on GitHub. Install it with `~/workspace/bin/add-tool.sh`, or add the library in the part that uses it. When it does not work, take one that gives the user the same result and write down why. For a method that nobody here knows, load `deep-research-skill-finder`: its `take` puts a good skill into the briefs of the parts you name.
 - **A part that Muse's safety check stopped** waits for the user. After their yes, do what the notice asks for in this chat, then run `~/workspace/bin/next.py again <part> "<what they said>"`.
 - **What can be undone, you decide.** Write the reason into the pull request or `PROGRESS.md`. When no rule covers it, decide by `~/workspace/library/ai-rulebook/principles.md`.
 

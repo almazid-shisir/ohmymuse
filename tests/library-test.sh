@@ -30,6 +30,11 @@ ok "the README has the prompt of the Claude skill" '[ -n "$(prompt README.md)" ]
 ok "the ZIP for Claude holds the same skill. Make it again: python3 -m zipfile -c claude-skill/muse-architect.zip claude-skill/muse-architect" \
   'python3 -c "import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(\"claude-skill/muse-architect.zip\").read(\"muse-architect/SKILL.md\"))" | cmp -s - claude-skill/muse-architect/SKILL.md'
 
+# The user allows all websites at once, at the start. A forgotten one would stop a build later.
+for h in $(sed -n '/^hosts="/,/"$/p' scripts/bootstrap.sh | tr -d '"' | sed 's/^hosts=//'); do
+  ok "$h is in both lists of websites" 'grep -qF "\`$h\`" README.md && grep -qE "[ ,]${h//./\\.}[,.]" claude-skill/muse-architect/SKILL.md'
+done
+
 # Every file that our own pages send an agent to is there.
 for f in $(grep -rhoE '~/workspace/(library|custom-skills)/[A-Za-z0-9_./-]+\.md' native-files custom-skills/beast-build library/muse.md scripts claude-skill | sort -u); do
   t="${f#\~/workspace/}"; case "$t" in custom-skills/blood/*) continue ;; esac   # comes with Blood itself

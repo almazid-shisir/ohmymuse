@@ -2,8 +2,9 @@
 """The first check: can this spec be built here at all? It runs before the first part.
 
 It is quick and it is real: this computer, GitHub, every dependency of the spec installed in an empty project,
-and one small experiment by an agent for each risk. next.py runs it, and goes on by itself when the verdict
-is PASS. The method is the spike of GSD by Lex Christopherson (library/gsd/spike.md).
+and one small experiment by an agent for each risk. Beside them one scout looks for skills of other people.
+Its answer never stops a build. next.py runs the check, and goes on by itself when the verdict is PASS.
+The method is the spike of GSD by Lex Christopherson (library/gsd/spike.md).
   firstcheck.py [project]           print the last report
 """
 import hashlib
@@ -175,8 +176,12 @@ def need_name(n):
     return f"need-{slug(n.name)}-{need_key(n)[:4]}"
 
 
+def scout_name(b):
+    return f"skills-{digest([vars(n) for n in b.spec.needs], b.spec.stacks)[:4]}"
+
+
 def questions(b, found):
-    """What agents must find out: each risk of the spec, and a way around each dependency that did not work."""
+    """What agents must find out: each risk of the spec, a way around each dependency that did not work, and which skills help."""
     asks = {risk_name(r):
             (f"Risk {r.number}, {r.name}", f"answer this: {r.question} The smallest trial, as the spec sees it: {r.trial}. It passes when: {r.passes}") for r in b.spec.risks}
     for n in b.spec.needs:
@@ -185,12 +190,14 @@ def questions(b, found):
             asks[need_name(n)] = (
                 f"Dependency {n.name}", (f"`{n.name}` ({n.why or n.place}) did not work with `{n.install}`. The log is {result['log']}. Find out why, and find a version, a setting or "
                                          "another library that gives the user the same result. Prove it with a small program that uses it the way the spec needs"))
+    here = ", ".join(s["source"] for s in brief.found_skills(b.folder))
+    asks[scout_name(b)] = ("Skills of others", f"find the skills that help to build {b.spec.name or b.name}" + (f". Already taken: {here}" if here else ""))
     return asks
 
 
 def forget(b, name):
     """Try one row again, after the user answered or did something about it. The short names work too: risk-1, need-stripe."""
-    names = {x: risk_name(r) for r in b.spec.risks for x in (f"risk-{r.number}", risk_name(r))}
+    names = {x: risk_name(r) for r in b.spec.risks for x in (f"risk-{r.number}", risk_name(r))} | dict.fromkeys(("skills", scout_name(b)), scout_name(b))
     for n in b.spec.needs:
         names |= dict.fromkeys((f"need-{slug(n.name)}", need_name(n)), need_name(n))
         if names.get(name) == need_name(n):
@@ -226,20 +233,21 @@ def round_(b):
     for name, (title, goal) in questions(b, found).items():
         mine = [a for a in b.agents if a.part == name]
         last = mine[-1] if mine else None
-        if last and last.word in ("VALIDATED", "INVALIDATED", "PARTIAL", "FLAGGED"):
+        scout = name == scout_name(b)
+        if last and (last.word in ("VALIDATED", "INVALIDATED", "PARTIAL", "FLAGGED") or (scout and last.word)):
             answers[name] = (title, last)
         elif last and b.at_work(last):
             waiting.append(f"{title}, {b.age(last.began)}")
-        elif len(mine) >= 3:
+        elif len(mine) >= (1 if scout else 3):   # a build can do without skills, so nobody waits for a second scout
             answers[name] = (title, last)
         elif free > 0:
             free -= 1
-            starts.append(f'{title}: "{brief.start_line(brief.make(b.top, "trial", name, {"GOAL": goal}))}"' if b.act else title)
+            starts.append(f'{title}: "{brief.start_line(brief.make(b.top, "scout" if scout else "trial", name, {"GOAL": goal}))}"' if b.act else title)
         else:
             waiting.append(f"{title}, when a place is free")
     if starts or waiting:
         return (START if starts else BUSY), starts, f"{b.name}: the first check is running." + (f" Now: {'; '.join(waiting)}." if waiting else "")
-    flagged = [f"- {name} ({title}): Muse's own safety check stopped this trial. The command and the notice are in {a.report}" for name, (title, a) in answers.items() if a.word == "FLAGGED"]
+    flagged = [f"- {name} ({title}): Muse's own safety check stopped this trial. The command and the notice are in {a.report}" for name, (title, a) in answers.items() if a.word == "FLAGGED" and name != scout_name(b)]
     if flagged:
         return USER, [], "\n".join([f"{b.name}: the first check needs the user.", "FOR THE USER, all in one message, each with your recommendation:", *flagged,
                                     f'When they answered: ~/workspace/bin/next.py again <name> "<what they said>" {b.name}'])
@@ -277,6 +285,11 @@ def report(b, key, results, found, gate, answers):
     for name, (title, agent) in answers.items():
         text = agent.report.read_text(encoding="utf-8", errors="replace").strip() if agent.word else ""
         lines = [x.strip(" *-#") for x in text.splitlines() if x.strip()]
+        if name == scout_name(b):
+            took = [f"{s['source']} for {', '.join(s['for'])}" for s in brief.found_skills(b.folder)]
+            row(title, True, "; ".join(took) or "none is used. " + (lines[0] if lines else "The agent that looked for them ended without an answer"))
+            pages += ["", f"### {title}", "", text or "No report."]
+            continue
         ok = agent.word == "VALIDATED"
         first = lines[0].rstrip(".") + "." if lines else "three agents ended without an answer"
         changed = next((x for x in lines if x.lower().startswith("changed:")), "")

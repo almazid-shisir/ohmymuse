@@ -39,7 +39,7 @@ free_mb="$(df -Pm "$HOME" | awk 'NR==2 {print $4}')"
 [ -x /usr/bin/cc ] || { echo "ERROR: /usr/bin/cc is missing. Rust and Blood need it to link programs." >&2; exit 1; }
 # Ask every website at once, so that all questions of Muse about new websites come now and not in the middle of a build.
 hosts="github.com api.github.com release-assets.githubusercontent.com raw.githubusercontent.com conda.anaconda.org
-  registry.npmjs.org cdn.playwright.dev index.crates.io static.crates.io pypi.org files.pythonhosted.org blood-lang.org context7.com"
+  registry.npmjs.org cdn.playwright.dev index.crates.io static.crates.io pypi.org files.pythonhosted.org blood-lang.org context7.com www.skills.sh"
 net="$(mktemp -d "$w/.tmp/net.XXXXXX")"
 for h in $hosts; do (curl -sS -o /dev/null --max-time 20 "https://$h/" 2>/dev/null || touch "$net/$h") & done; wait
 blocked="$(ls "$net")"; rm -rf "$net"

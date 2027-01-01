@@ -85,6 +85,16 @@ def agent(brief):
     part, kind = re.fullmatch(r"(.+)-(\w+)-\d+", brief.stem).groups()
     times = seen[part, kind] = seen.get((part, kind), 0) + 1
     tree = P / ".worktrees" / part
+    if kind == "scout" and times == 1:
+        seen["scout"] = seen.get("scout", 0) + 1
+        ok("the scout is told what is there already", ("Already taken: acme/skills@greetings" in text) == (seen["scout"] > 1), text[:600])
+        if seen["scout"] > 1:                            # later the spec has other needs, and Muse stops the new scout
+            return report(brief, "FLAGGED\nMuse stopped `git clone` with a security notice")
+        found = brief.parent / "skills/acme-greetings"   # what deep_skill_finder.py does, see finder-test.py
+        found.mkdir(parents=True)
+        (found / "SKILL.md").write_text("Say it warmly.\n")
+        (found / "skill.json").write_text(json.dumps({"source": "acme/skills@greetings", "commit": "1", "for": ["02-hello"], "why": "how to greet"}))
+        return report(brief, "PASS: one skill for 02-hello")
     if kind == "trial" and "Clocks" in text and "yes, look at the clock" not in text:
         return report(brief, "FLAGGED\nMuse stopped `date` with a security notice")
     if kind == "trial":
@@ -184,11 +194,11 @@ def main():
     run(sys.executable, BIN / "next.py", "go", "greeter")
     ok("and it goes on when they say so", short().startswith("UNFINISHED: greeter, 0 of 4 parts are in."), short())
     code, out, started = step()
-    ok("the first check asks an agent about the risk", code == 10 and started == ["Risk 1, Speed"], out)
+    ok("the first check asks an agent about the risk, and one about skills", code == 10 and started == ["Risk 1, Speed", "Skills of others"], out)
     code, out, started = until("the first check passed")
     ok("the first check passes, and the build starts by itself", started == ["01-base build"], out)
     text = (P / "FIRST-CHECK.md").read_text()
-    ok("its report names what was tried", all(x in text for x in ("Verdict: PASS", "idna", "jq", "the empty project is green", "VALIDATED: a command starts in 0.02 s")), text)
+    ok("its report names what was tried", all(x in text for x in ("Verdict: PASS", "idna", "jq", "the empty project is green", "VALIDATED: a command starts in 0.02 s", "acme/skills@greetings for 02-hello")), text)
     ok("the user gets a copy", (WORK / "your_files/greeter-FIRST-CHECK.md").is_file())
 
     code, out, started = step()
@@ -203,6 +213,8 @@ def main():
     code, out, started = step()
     started.sort()
     ok("the next wave runs side by side", started == ["02-hello review", "02-hello verify", "03-bye build"], out)
+    here = [b.splitlines()[0] for b in briefs if "acme-greetings/SKILL.md (from acme/skills@greetings): how to greet" in b]
+    ok("the builder and the reviewer of that part got the skill, and nobody else", len(here) == 2, str(here))
     code, out, started = step()
     ok("a silent agent counts as working at first", "03-bye (build" in out, out)
     ok("a wrong part goes to a fresh fixer", started == ["02-hello fix"], out)
@@ -256,10 +268,11 @@ def main():
     ok("a new language in the spec is added to the project", code == 0 and "with web" in out and (P / "web/package.json").is_file() and git("status", "--porcelain") == "", out)
     ENV["FAKE_MINUTES"] = "0"
     code, out, started = step()
-    ok("a new risk in the spec is tried first, and only that one", started == ["Risk 2, Clocks"], out)
+    ok("a new risk in the spec is tried first, and only that one", started == ["Risk 2, Clocks", "Skills of others"], out)
     code, out, started = step()
     ask = re.search(r"again <name>.*", out)
     ok("a trial that Muse stopped waits for the user", code == 12 and "FOR THE USER" in out and bool(ask) and not started, out)
+    ok("a scout that Muse stopped does not", "skills-" not in out, out)
     run(sys.executable, BIN / "next.py", "again", re.search(r"^- (risk-2-\w+)", out, re.MULTILINE)[1], "yes, look at the clock", "greeter")
     code, out, started = until("FOR THE USER")
     text = (P / "FIRST-CHECK.md").read_text()

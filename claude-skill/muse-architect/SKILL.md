@@ -38,7 +38,7 @@ Read on a real Muse on 31 December 2026. The second column is what it means for 
 | **Installed by the kit, in the newest version:** Rust with clippy, cargo-nextest and `ohmyrust`, Blood, Python 3.12 with uv and ruff, Node 24, Bun, Clang, SQLite, ffmpeg, Context7, Bloodwright, Playwright, Chromium. `add-tool.sh <name>` adds more from conda-forge, npm, crates.io or PyPI. | Name what else is needed in `Dependencies`. |
 
 **How a build goes.** Scripts do this, so leave it out of the spec.
-1. **First check:** the computer, GitHub, every dependency installed in an empty project, and one small experiment for each risk. When it passes, Muse goes on by itself. When it fails, it waits for a new spec.
+1. **First check:** the computer, GitHub, every dependency installed in an empty project, and one small experiment for each risk. One more agent looks for skills of other people that help with this product, and the builders get the good ones. When it passes, Muse goes on by itself. When it fails, it waits for a new spec.
 2. **Each part** gets a fresh agent. Then two other fresh agents judge it: one reads the code, one uses the product like its user. GitHub runs all checks and the tests of every finished part. What they find goes to a fresh fixer, again and again, until everything is green. Then it is merged.
 3. **The part `goal`** is always last: the whole product, used from start to end.
 4. **One pull request into `main`** waits for the user, who merges it.
@@ -66,6 +66,7 @@ For each thing that nobody should write by hand:
 2. Read the documentation of today. Use Context7 when you have it as a connector, or in a shell: `npx -y ctx7 library <name> "<question>"`, then `npx -y ctx7 docs <id> "<question>"`. Otherwise read the README and the release notes in the repository. What you remember is older than the library.
 3. Write down the exact command that installs it, a command that proves it is there, what it is for, and `Else: <second choice>`. Muse takes the second choice by itself when the first does not work.
 4. Make a row in `Risks` for what reading could not settle, with the smallest experiment that would.
+5. For work that few people know by heart, such as payments, look for a skill by the maker of the product and read it. You choose better than Muse does. Name a good one in `Decisions`: `- **Skills:** stripe/ai@stripe-best-practices for pay`. Muse checks it, and looks for others by itself.
 
 Take few. Each library is one more thing that can break.
 
@@ -318,7 +319,7 @@ Build the product in the attached SPEC.md. I approve everything in it. Work on y
 **Settings on Muse, once.** Muse cannot change these itself.
 - Settings → Browser: "Visit websites" and "Download files" on Allow.
 - Settings → Permissions: web access and connectors on "Ask for some actions". It is the freer of the two choices.
-- The setup asks for all its websites at the start. Choose the lasting permission for each: github.com, api.github.com, release-assets.githubusercontent.com, raw.githubusercontent.com, conda.anaconda.org, registry.npmjs.org, cdn.playwright.dev, index.crates.io, static.crates.io, pypi.org, files.pythonhosted.org, blood-lang.org, context7.com.
+- The setup asks for all its websites at the start. Choose the lasting permission for each: github.com, api.github.com, release-assets.githubusercontent.com, raw.githubusercontent.com, conda.anaconda.org, registry.npmjs.org, cdn.playwright.dev, index.crates.io, static.crates.io, pypi.org, files.pythonhosted.org, blood-lang.org, context7.com, www.skills.sh.
 - After the first hourly run: Settings → Permissions → Manage → Scheduled tasks → "Go on with <name>". Allow the same websites there.
 - Leave the eight direct network protocols off. Muse's own safety check has no switch, so a question from it can still come.
 
