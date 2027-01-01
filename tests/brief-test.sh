@@ -37,6 +37,13 @@ has "Rust work reads ohmyrust"           "$b" "custom-skills/ohmyrust/SKILL.md"
 has "Python work reads python-pro"       "$b" "custom-skills/python-pro/SKILL.md"
 has "the report has a file"              "$b" "02-hello-build-1.report.md"
 has "the last line is the task"          "$(tail -2 <<<"$b")" "Build part \`02-hello\`"
+has "a test that hangs is stopped"       "$b" "heavy.sh timeout 1800 bash tests/acceptance/02-hello/run.sh"
+has "no code made for the test"          "$b" "Do not special-case tests to make them pass."
+has "the spec wins over a wrong test"    "$b" "the spec takes priority"
+has "and saying so is a good result"     "$b" "That is an acceptable outcome."
+has "each claim needs an output"         "$b" "check each claim against the output of a command"
+has "the report answers REVIEW.md"       "$b" "are the lines of REVIEW.md, not this list"
+lacks "no merge while the spec is the same" "$b" "are newer on"
 lacks "no slot left open"                "$b" "{GOAL}"
 lacks "no rules about secrets"           "$b" "Never dump the environment"
 [ "$(git -C .worktrees/02-hello branch --show-current)" = part/02-hello ] && ok "own worktree and branch" || fail "own worktree and branch"
@@ -84,6 +91,12 @@ has "an unknown row is refused"          "$(brief wizard 2>&1)" "there is no row
 one="$(head -1 "$(path "$(brief review 02-hello)")")"; echo merged > other.txt; git add -A; git commit -qm other --no-verify; git -C .worktrees/02-hello merge -q --no-edit build/greeter
 two="$(head -1 "$(path "$(brief review 02-hello)")")"
 [ "$(grep -o '"change": "[^"]*"' <<<"$one")" = "$(grep -o '"change": "[^"]*"' <<<"$two")" ] && [ "$one" != "$two" ] && ok "a merged base is not a new change" || fail "a merged base is not a new change: $one $two"
+
+echo >> SPEC.md; git add -A; git commit -qm spec --no-verify
+for kind in build fix; do
+    has "a newer spec comes into the folder before the $kind" "$(tail -1 "$(path "$(brief $kind 02-hello GOAL=x)")")" "run \`git merge build/greeter\`, with PROGRESS.md"
+done
+lacks "a reviewer merges nothing"        "$(text "$(brief review 02-hello)")" "are newer on"
 
 for page in "$kit"/library/ai-rulebook/agents/roles/[a-z]*.md; do
   row="$(basename "$page" .md)"; args=()
