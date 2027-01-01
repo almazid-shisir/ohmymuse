@@ -31,7 +31,7 @@ ok "the ZIP for Claude holds the same skill. Make it again: python3 -m zipfile -
   'python3 -c "import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(\"claude-skill/muse-architect.zip\").read(\"muse-architect/SKILL.md\"))" | cmp -s - claude-skill/muse-architect/SKILL.md'
 
 # The user allows all websites at once, at the start. A forgotten one would stop a build later.
-for h in $(sed -n '/^hosts="/,/"$/p' scripts/bootstrap.sh | tr -d '"' | sed 's/^hosts=//'); do
+for h in $(bash scripts/websites.sh --list); do
   ok "$h is in both lists of websites" 'grep -qF "\`$h\`" README.md && grep -qE "[ ,]${h//./\\.}[,.]" claude-skill/muse-architect/SKILL.md'
 done
 

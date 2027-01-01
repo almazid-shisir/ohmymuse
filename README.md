@@ -8,7 +8,7 @@ Muse মানে Meta-র muse.ai-এর এজেন্ট। এই রিপ
 
 1. **Claude-এ স্কিলটা বসান, একবারই।** [muse-architect.zip](claude-skill/muse-architect.zip) ডাউনলোড করুন। তারপর [claude.ai/plugins](https://claude.ai/plugins) → Add → Upload plugin। Claude-এর Settings → Capabilities-এ "Code execution and file creation" চালু থাকতে হবে।
 2. **Claude-এর সাথে আলোচনা করুন।** সে প্রশ্ন করবে, দরকারি লাইব্রেরি খুঁজবে, তারপর `SPEC.md` লিখবে। পরীক্ষাগুলোও ওই একই ফাইলে থাকে।
-3. **Muse-কে `SPEC.md` আর নিচের প্রম্পটটা দিন।** `<name>`-এর জায়গায় প্রজেক্টের নাম দিন। এই নামেই আপনার GitHub-এ একটা private রিপো হবে।
+3. **Muse-কে `SPEC.md` আর নিচের প্রম্পটটা দিন।** Claude প্রম্পটের `< >` জায়গাগুলো আপনার প্রজেক্টের নাম, ওয়েবসাইট আর ডিপেন্ডেন্সি দিয়ে ভরে দেয়। এই নামেই আপনার GitHub-এ একটা private রিপো হবে।
 4. **প্রথমবার GitHub-এর লিংক খুলে কোডটা বসান।** Muse শুরুতেই লিংক আর কোড দেখাবে।
 5. **আগাম পরীক্ষার ফল আসবে।** পাস হলে Muse নিজেই বানানো শুরু করে। ফেল হলে রিপোর্টের ফাইলটা Claude-কে দিন, Claude স্পেক ঠিক করে দেবে।
 6. **শেষে `main`-এ Merge করবেন আপনি।** তার আগে Claude-কে শেষবার দেখিয়ে নিন।
@@ -20,11 +20,16 @@ Build the product in the attached SPEC.md. I approve everything in it. Work on y
 
 1. Get the kit: git clone --depth 1 https://github.com/almazid-shisir/ohmymuse ~/workspace/ohmymuse
    If that folder is already there, run git -C ~/workspace/ohmymuse pull instead.
-2. Run ~/workspace/ohmymuse/scripts/login.sh and show me its links and codes at once. Go on with the next step while I open them.
-3. Run ~/workspace/ohmymuse/scripts/bootstrap.sh. It sets up this computer in a few minutes and ends with READY. Show me each new link it prints. If it stops with an error, fix the cause and run it again.
-4. Read ~/AGENTS.md and ~/workspace/custom-skills/beast-build/SKILL.md. Follow the skill from its part 1 for the project <name> with my SPEC.md: the private repository, the hook, the hourly job, the first check, then the build.
-5. After the first check tell me in a few lines whether it passed, and give me its file. If it passed, go on building without waiting for me. If it failed, wait for my new SPEC.md.
-6. Go on until ~/workspace/bin/next.py <name> says FINISHED.
+2. Get all website permissions now, while I am here. Tell me first that several cards may come and that I should choose the lasting Allow on each. Then run this in the shell, not in your browser:
+   ~/workspace/ohmymuse/scripts/websites.sh <websites of this project>
+   It knocks once at each website of the kit and of this project. If it says NOT OPEN, name those websites to me and run it again after my answer.
+3. Run ~/workspace/ohmymuse/scripts/login.sh and show me its links and codes at once. Go on with the next step while I open them.
+4. Set up the environment: run ~/workspace/ohmymuse/scripts/bootstrap.sh. It installs Pixi and all tools of the kit in a few minutes and ends with READY. Show me each new link it prints. If it stops with an error, fix the cause and run it again.
+5. Then install what this project needs on top: ~/workspace/bin/add-tool.sh <programs of this project>
+   The first check installs and tries the libraries of the project: <libraries of this project>.
+6. Read ~/AGENTS.md and ~/workspace/custom-skills/beast-build/SKILL.md. Follow the skill from its part 1 for the project <name> with my SPEC.md: the private repository, the hook, the hourly job, the first check, then the build.
+7. After the first check tell me in a few lines whether it passed, and give me its file. If it passed, go on building without waiting for me. If it failed, wait for my new SPEC.md.
+8. Go on until ~/workspace/bin/next.py <name> says FINISHED.
 ```
 
 ### Muse-এর সেটিংসে একবার যা বদলাবেন
@@ -33,8 +38,8 @@ Muse নিজে এগুলো বদলাতে পারে না। এ�
 
 - **Settings → Browser:** "Visit websites" আর "Download files" Allow করুন।
 - **Settings → Permissions:** web access আর connectors-এ "Ask for some actions" রাখুন। দুটোর মধ্যে এটাতেই কম প্রশ্ন আসে।
-- **সেটআপের শুরুতে Muse সব ওয়েবসাইটের অনুমতি একসাথে চাইবে।** প্রতিটাতে স্থায়ী অনুমতিটা বাছুন: `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `raw.githubusercontent.com`, `conda.anaconda.org`, `registry.npmjs.org`, `cdn.playwright.dev`, `index.crates.io`, `static.crates.io`, `pypi.org`, `files.pythonhosted.org`, `blood-lang.org`, `context7.com`, `www.skills.sh`।
-- **প্রথম ঘণ্টার কাজটা একবার চলার পর:** Settings → Permissions → Manage → Scheduled tasks → "Go on with <name>"-এ একই সাইটগুলো Allow করুন।
+- **ওয়েবসাইট হাতে যোগ করা যায় না।** তাই প্রম্পটের ২ নম্বর ধাপে Muse সবগুলোতে একবার করে ঢোকে। যত কার্ড আসে, প্রতিটাতে স্থায়ী Allow বাছুন। কিটের সাইটগুলো: `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `raw.githubusercontent.com`, `conda.anaconda.org`, `registry.npmjs.org`, `cdn.playwright.dev`, `index.crates.io`, `static.crates.io`, `pypi.org`, `files.pythonhosted.org`, `blood-lang.org`, `context7.com`, `www.skills.sh`।
+- **ঘণ্টার কাজটা শুরুতেই একবার চলে।** সেটা আলাদা করে অনুমতি চাইলে সেখানেও স্থায়ী Allow বাছুন।
 - **Muse-এর নিজের সেফটি চেকের কোনো সুইচ নেই।** তাই মাঝে মাঝে সে একটা প্রশ্ন করতেই পারে। তখন শুধু ওই এজেন্ট থামে, বাকিরা কাজ চালিয়ে যায়।
 
 ## যা নিজে নিজে হয়
@@ -148,6 +153,7 @@ Muse নিজে এগুলো বদলাতে পারে না। এ�
 - আসল skills.sh আর আসল GitHub থেকে স্কিল খোঁজা আর পড়া।
 
 **হয়নি:**
+- শুরুতে সব ওয়েবসাইটের কার্ড সত্যি একসাথে আসে কি না, আর পরে আর না আসে কি না।
 - **আসল Muse-এ এই কিট এখনো চলেনি।** সব পরীক্ষা হয়েছে Muse-এর মতো করে সাজানো কম্পিউটারে।
 - hook বা ঘণ্টার কাজ থেকে জাগা Muse নতুন এজেন্ট চালাতে পারে কি না জানা নেই। না পারলে সে মূল চ্যাটে একটা লাইন লিখে জানাবে।
 - ৬টার বেশি এজেন্ট বড় কাজে। ১০টা চলেছে শুধু ছোট কাজে।

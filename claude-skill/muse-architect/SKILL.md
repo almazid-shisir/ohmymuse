@@ -68,6 +68,8 @@ For each thing that nobody should write by hand:
 4. Make a row in `Risks` for what reading could not settle, with the smallest experiment that would.
 5. For work that few people know by heart, such as payments, look for a skill by the maker of the product and read it. You choose better than Muse does. Name a good one in `Decisions`: `- **Skills:** stripe/ai@stripe-best-practices for pay`. Muse checks it, and looks for others by itself.
 
+6. Write down every website the build will talk to: where each install downloads from, and each service the product or its tests call, such as `api.stripe.com`. They go into the prompt of part 5, because Muse asks the user for each new one.
+
 Take few. Each library is one more thing that can break.
 
 ## 4. Write SPEC.md
@@ -301,7 +303,7 @@ Change the file until it answers `The spec is complete`. Without one, go through
 
 Give the user, in this order:
 1. The file `SPEC.md`, and `held-back-checks.md` to keep for the end.
-2. The prompt below, with a short, nice project name of small letters, digits and `-`. It becomes the name of the private repository. When the user speaks another language than Bangla, name that one.
+2. The prompt below, with a short, nice project name of small letters, digits and `-`. It becomes the name of the private repository. When the user speaks another language than Bangla, name that one. Fill in all places in < > from the table `Dependencies`: in step 2 the websites from part 3 that are not in the list of the kit below, in step 5 the rows `computer` as `add-tool.sh` takes them, and the names of the libraries. Leave out a command or a line that stays empty, but keep `websites.sh` even without extra websites.
 3. The settings, only when this is their first project on this Muse.
 
 ```text
@@ -309,27 +311,32 @@ Build the product in the attached SPEC.md. I approve everything in it. Work on y
 
 1. Get the kit: git clone --depth 1 https://github.com/almazid-shisir/ohmymuse ~/workspace/ohmymuse
    If that folder is already there, run git -C ~/workspace/ohmymuse pull instead.
-2. Run ~/workspace/ohmymuse/scripts/login.sh and show me its links and codes at once. Go on with the next step while I open them.
-3. Run ~/workspace/ohmymuse/scripts/bootstrap.sh. It sets up this computer in a few minutes and ends with READY. Show me each new link it prints. If it stops with an error, fix the cause and run it again.
-4. Read ~/AGENTS.md and ~/workspace/custom-skills/beast-build/SKILL.md. Follow the skill from its part 1 for the project <name> with my SPEC.md: the private repository, the hook, the hourly job, the first check, then the build.
-5. After the first check tell me in a few lines whether it passed, and give me its file. If it passed, go on building without waiting for me. If it failed, wait for my new SPEC.md.
-6. Go on until ~/workspace/bin/next.py <name> says FINISHED.
+2. Get all website permissions now, while I am here. Tell me first that several cards may come and that I should choose the lasting Allow on each. Then run this in the shell, not in your browser:
+   ~/workspace/ohmymuse/scripts/websites.sh <websites of this project>
+   It knocks once at each website of the kit and of this project. If it says NOT OPEN, name those websites to me and run it again after my answer.
+3. Run ~/workspace/ohmymuse/scripts/login.sh and show me its links and codes at once. Go on with the next step while I open them.
+4. Set up the environment: run ~/workspace/ohmymuse/scripts/bootstrap.sh. It installs Pixi and all tools of the kit in a few minutes and ends with READY. Show me each new link it prints. If it stops with an error, fix the cause and run it again.
+5. Then install what this project needs on top: ~/workspace/bin/add-tool.sh <programs of this project>
+   The first check installs and tries the libraries of the project: <libraries of this project>.
+6. Read ~/AGENTS.md and ~/workspace/custom-skills/beast-build/SKILL.md. Follow the skill from its part 1 for the project <name> with my SPEC.md: the private repository, the hook, the hourly job, the first check, then the build.
+7. After the first check tell me in a few lines whether it passed, and give me its file. If it passed, go on building without waiting for me. If it failed, wait for my new SPEC.md.
+8. Go on until ~/workspace/bin/next.py <name> says FINISHED.
 ```
 
 **Settings on Muse, once.** Muse cannot change these itself.
 - Settings → Browser: "Visit websites" and "Download files" on Allow.
 - Settings → Permissions: web access and connectors on "Ask for some actions". It is the freer of the two choices.
-- The setup asks for all its websites at the start. Choose the lasting permission for each: github.com, api.github.com, release-assets.githubusercontent.com, raw.githubusercontent.com, conda.anaconda.org, registry.npmjs.org, cdn.playwright.dev, index.crates.io, static.crates.io, pypi.org, files.pythonhosted.org, blood-lang.org, context7.com, www.skills.sh.
-- After the first hourly run: Settings → Permissions → Manage → Scheduled tasks → "Go on with <name>". Allow the same websites there.
+- Websites cannot be typed into the list by hand. Step 2 of the prompt knocks at all of them, and the user chooses the lasting Allow on each card. One Allow also covers the subdomains. The websites of the kit: github.com, api.github.com, release-assets.githubusercontent.com, raw.githubusercontent.com, conda.anaconda.org, registry.npmjs.org, cdn.playwright.dev, index.crates.io, static.crates.io, pypi.org, files.pythonhosted.org, blood-lang.org, context7.com, www.skills.sh.
+- The hourly job runs once at the start. When it brings cards of its own, choose the lasting Allow there too.
 - Leave the eight direct network protocols off. Muse's own safety check has no switch, so a question from it can still come.
 
 **For a changed spec** the user attaches the new file with this prompt:
 
 ```text
-The attached SPEC.md is the new version for <name>, and I approve it. Run ~/workspace/bin/new-project.sh <name> --spec <the attached file>. Then go on with the beast-build skill until next.py says FINISHED.
+The attached SPEC.md is the new version for <name>, and I approve it. Run ~/workspace/bin/websites.sh <new websites> while I am here, and I choose the lasting Allow on each card. Install the new programs with ~/workspace/bin/add-tool.sh <new programs>. Run ~/workspace/bin/new-project.sh <name> --spec <the attached file>. Then go on with the beast-build skill until next.py says FINISHED.
 ```
 
-Muse opens only the parts that changed, and tries only the dependencies and risks that are new.
+Leave out the sentence about websites or programs when there are no new ones. Muse opens only the parts that changed, and tries only the dependencies and risks that are new.
 
 ## 6. Read the first check
 

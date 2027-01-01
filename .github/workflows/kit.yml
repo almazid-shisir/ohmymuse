@@ -50,6 +50,9 @@ jobs:
       - name: The live save, and a computer that is lost
         if: ${{ !cancelled() }}
         run: bash tests/sync-test.sh
+      - name: The question for all websites at the start
+        if: ${{ !cancelled() }}
+        run: bash tests/websites-test.sh
       - name: The login by link and code
         if: ${{ !cancelled() }}
         run: bash tests/login-test.sh

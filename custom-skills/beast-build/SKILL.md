@@ -19,7 +19,7 @@ The method is other people's: Autopilot-full from pstack by Lauren Tan, the brie
    - `~/workspace/library/ralph/prompt.md`: the loop
 4. Make the build go on without this chat, a reset or not. Look which of these two is there already, and add what is missing, with [go-on.md](go-on.md) as the text:
    - **The hook:** `hooks.add` with the id `ohmymuse-keep-going`, `poll_interval_secs` 60, the content of `~/workspace/bin/keep-going.sh` as `script` and the text as `prompt`. Then `hooks.dry_run`, then `hooks.enable`. One hook serves every project.
-   - **The hourly job:** one scheduled job with the title `Go on with <project>` and the same text.
+   - **The hourly job:** one scheduled job with the title `Go on with <project>` and the same text. Run it once right away with the cron tool: a job can have permissions of its own, so its questions come while the user is still here.
 
 ## 2. The loop
 Repeat this until `next.py` prints `FINISHED`:

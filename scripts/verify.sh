@@ -29,7 +29,7 @@ for f in muse.md pstack/skills/poteto-mode/SKILL.md superpowers/test-driven-deve
 done
 
 echo "Scripts"
-for f in ready.sh rehydrate.sh login.sh new-project.sh spec.py brief.py firstcheck.py next.py sync.sh keep-going.sh heavy.sh add-tool.sh screen.sh chromium clang; do
+for f in ready.sh rehydrate.sh login.sh websites.sh new-project.sh spec.py brief.py firstcheck.py next.py sync.sh keep-going.sh heavy.sh add-tool.sh screen.sh chromium clang; do
   [ -x "$w/bin/$f" ] || miss "$f"
 done
 [ "$(HEAVY_LOCK="$HOME/.cache/locks/verify.lock" "$w/bin/heavy.sh" echo works 2>&1)" = works ] && ok "scripts run" || miss "heavy.sh does not run"
