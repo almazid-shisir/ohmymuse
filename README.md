@@ -69,6 +69,7 @@ Muse নিজে এগুলো বদলাতে পারে না। এ�
 | [Bloodwright](https://github.com/raihankhan-rk/bloodwright) | raihankhan-rk | নিজের বানানো অ্যাপ ব্রাউজারে দেখা আর টেস্ট করা |
 | [Context7](https://github.com/upstash/context7) | Upstash | লাইব্রেরির আজকের ডকুমেন্ট পড়া |
 | `deep-research-skill-finder` | এই কিটের মালিক | কোনো কাজের স্কিল না থাকলে [skills.sh](https://www.skills.sh) থেকে খুঁজে আনা। আইডিয়া আর নাম তার। Muse-এর জন্য স্ক্রিপ্টটা নতুন করে লেখা। |
+| [SkillSpector](https://github.com/NVIDIA/SkillSpector) | NVIDIA | স্কিল স্ক্যানের আইডিয়া। এখানে তার ছোট, নতুন করে লেখা একটা রূপ: প্রতিটা স্কিল দেখানোর আগেই স্ক্যান হয়। সব কৌশল ধরতে পারে না, তাই এজেন্ট নিজেও পড়ে দেখে। |
 
 আমাদের নিজেদের লেখা শুধু এগুলো: সবগুলোকে Muse-এ জোড়া লাগানোর স্ক্রিপ্ট (`scripts/`), GitHub-এর পরীক্ষক (`project-template/`), Muse আর Claude-এর স্কিল দুটো, আর Muse-এর পরিচয়ের ফাইলগুলো।
 

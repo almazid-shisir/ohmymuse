@@ -26,6 +26,8 @@ These skills are in `custom-skills/`. Only the small `skill.yaml` beside each on
 
 `deep-research-skill-finder` is the idea of the owner of this kit, and has the name they gave it. Its text and its script were written again for Muse. It now asks whole questions and not only single words. It looks up each repository at GitHub and leaves out new, unknown and deleted ones. It ignores the number of installs, which can be faked. It reads a skill before anyone uses it. And it copies only texts, where the first version installed everything with `npx skills add -g -y`.
 
+Its scanner `skill_scan.py` is ours. The idea and the kinds of checks come from [SkillSpector](https://github.com/NVIDIA/SkillSpector) by NVIDIA (Apache 2.0, read at `7a8c326`). No file of it is copied: of its 71 checks only a few were rewritten, and checks for the tricks of real fake skills were added.
+
 ## What was left out
 
 - **pstack:** pictures, the test files of `statechart` (4 MB), and `setup-pstack`, `make-bot-ui`, `ketchup-video` and `automations`, which need Cursor.
