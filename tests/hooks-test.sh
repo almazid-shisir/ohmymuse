@@ -52,11 +52,11 @@ git switch -q part/01; git commit -q --amend -m other
 want "erase work"       "forced push"                   'git push -q --force origin part/01'
 
 echo "The note of a red run on GitHub"
-tell="$kit/project-template/tools/tell.sh"
-want "::error::one%0A50%25 of it" "it holds the end of the log" 'bash "$tell" 1 bash -c "echo one; echo 50% of it; exit 3"'
-want ok                 "the exit code stays"           'bash "$tell" 1 bash -c "exit 3" >/dev/null; [ $? = 3 ]'
-want ok                 "a green step has none"         '! bash "$tell" 1 echo fine | grep -q "::error::"'
-want "stopped after 0.02 minutes" "a step that hangs is stopped" 'bash "$tell" 0.02 sleep 60'
+tell() { bash "$kit/project-template/tools/tell.sh" "$@"; }
+want "::error::one%0A50%25 of it" "it holds the end of the log" 'tell 1 bash -c "echo one; echo 50% of it; exit 3"'
+want ok                 "the exit code stays"           'tell 1 bash -c "exit 3" >/dev/null; [ $? = 3 ]'
+want ok                 "a green step has none"         '! tell 1 echo fine | grep -q "::error::"'
+want "stopped after 0.02 minutes" "a step that hangs is stopped" 'tell 0.02 sleep 60'
 
 echo "lock.sh"
 mkdir -p "$box/bin" "$box/gh"; export PATH="$box/bin:$PATH" GH="$box/gh" LOCK_TEST_TRIES=2 LOCK_TEST_PAUSE=0

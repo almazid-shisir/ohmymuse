@@ -272,8 +272,8 @@ def leftovers(ok):
     c.report(brief, "PASS", "01-base")
     good, out, _ = c.until("FINISHED")
     ok("a fix for a part that is in comes in too", good and "fixed by the lead" in c.git("show", "build/greeter:python/app/__main__.py"), out)
-    code, out = c.next("again", "02-hello", "it needs a full stop")
-    code, out, started = c.step()
+    c.next("again", "02-hello", "it needs a full stop")
+    _, out, started = c.step()
     ok("the user can open a finished part again", started == ["02-hello build"], out)
     yield c
 
@@ -329,7 +329,7 @@ def long_waits(ok):
     c.until("02-hello build")
     for _ in range(3):
         time.sleep(2.3)
-        c.step(OHMYMUSE_MINUTE="0.05")   # 45 minutes of patience are 2 seconds
+        c.step(OHMYMUSE_MINUTE="0.0008")   # 45 minutes of patience are 2 seconds
     ok("nobody else starts in its folder", len(jobs) == 1)
     os.killpg(jobs[0].pid, 15)
     yield c
@@ -338,7 +338,7 @@ def long_waits(ok):
     c.refuse("actions/runs", "hold")
     start = time.time()
     try:
-        code, out = subprocess.run([sys.executable, str(c.j.BIN / "next.py"), "greeter"], env={**c.j.ENV, "OHMYMUSE_MINUTE": "0.01"}, capture_output=True, text=True, timeout=90).returncode, ""
+        code, out = subprocess.run([sys.executable, str(c.j.BIN / "next.py"), "greeter"], env={**c.j.ENV, "OHMYMUSE_MINUTE": "0.01"}, capture_output=True, text=True, timeout=90, check=False).returncode, ""
     except subprocess.TimeoutExpired:
         code, out = None, "it hangs, and holds the lock of the project"
     ok(f"next.py comes back from a request that is held ({time.time() - start:.0f} s)", code in (10, 11), out)
@@ -366,12 +366,12 @@ def main():
     names = sys.argv[1:] or list(CASES)
     if len(names) == 1:
         sys.exit(one(names[0]))
+    bad = 0
     with ThreadPoolExecutor(max(4, (os.cpu_count() or 1))) as pool:
-        runs = list(pool.map(lambda n: subprocess.run([sys.executable, str(HERE), n], capture_output=True, text=True, check=False), names))
-    for r in runs:
-        print(r.stdout + r.stderr, end="")
-    bad = sum(r.returncode != 0 for r in runs)
-    print(f"\n{'Nothing of it stops a build.' if not bad else f'{bad} of {len(runs)} cases failed'}")
+        for r in pool.map(lambda n: subprocess.run([sys.executable, str(HERE), n], capture_output=True, text=True, check=False), names):
+            print(r.stdout + r.stderr, end="", flush=True)
+            bad += r.returncode != 0
+    print(f"\n{'Nothing of it stops a build.' if not bad else f'{bad} of {len(names)} cases failed'}")
     sys.exit(bool(bad))
 
 

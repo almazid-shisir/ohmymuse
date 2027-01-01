@@ -12,7 +12,7 @@ hosts="github.com api.github.com release-assets.githubusercontent.com raw.github
 case "${1:-}" in --list) echo "$hosts"; exit 0 ;; -h|--help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 own="${HOME:=/home/hatch}/workspace/.ohmymuse/websites"; mkdir -p "$(dirname "$own")"; touch "$own"
 if [ "${1:-}" = --once ]; then   # a job can have permissions of its own, and at night nobody is there to answer
-  shift; asked="${own%/*}/asked-hourly"; all="$(echo $hosts $(cat "$own"))"
+  shift; asked="${own%/*}/asked-hourly"; all="$hosts $(cat "$own")"
   [ "$(cat "$asked" 2>/dev/null)" != "$all" ] || { echo "ASKED BEFORE"; exit 0; }
   echo "$all" > "$asked"
 fi
