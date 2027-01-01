@@ -9,6 +9,7 @@ The method is the spike of GSD by Lex Christopherson (library/gsd/spike.md).
 """
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -64,20 +65,18 @@ def need_key(n):
 # ---------------------------------------------------------------- the steps a script can do
 
 def shell(command, cwd, log, minutes=30):
-    """(worked, last lines). Runs with the tools of the kit, one heavy job at a time."""
+    """(worked, last lines). Runs with the tools of the kit, one heavy job at a time. Only its own time counts, and then all of it stops, or it would hold the place."""
     line = f"source {WORK}/bin/rehydrate.sh; set -o pipefail; {command}"
     with log.open("a", encoding="utf-8") as out:
         out.write(f"\n$ {command}\n")
         out.flush()
         start = out.tell()
-        try:
-            run = subprocess.run([str(WORK / "bin/heavy.sh"), "bash", "-c", line], cwd=cwd, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=minutes * 60, check=False)
-            worked = run.returncode == 0
-        except subprocess.TimeoutExpired:
-            out.write(f"\nstopped after {minutes} minutes\n")
-            worked = False
+        run = subprocess.run([str(WORK / "bin/heavy.sh"), "timeout", "-k", "10", str(max(1, int(minutes * 60))), "bash", "-c", line], cwd=cwd, stdout=out, stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL, env={**os.environ, "HEAVY_WAIT": "7200"}, check=False)
+        if why := {124: f"stopped after {minutes} minutes", 137: f"killed, because it needed too much memory or more than {minutes} minutes"}.get(run.returncode):
+            out.write(f"\n{why}\n")
     text = log.read_bytes()[start:].decode("utf-8", errors="replace").strip()
-    return worked, " ".join(text.split("\n")[-3:])[-240:].strip()
+    return run.returncode == 0, " ".join(text.split("\n")[-3:])[-240:].strip()
 
 
 def try_needs(top):
@@ -281,6 +280,8 @@ def report(b, key, results, found, gate, answers):
     row("This computer", here["ok"], here["seen"])
     row("The spec", True, f"{len(b.spec.parts) - 1} parts in {b.spec.parts[-1].wave - 1} waves, and a test for each")
     row("GitHub", gate["ok"], gate["seen"])
+    if not gate["ok"]:   # Claude cannot open the link of a private repository
+        pages += ["", "### GitHub", "", "The end of its log:", "", "~~~~", *Path(gate["log"]).read_text(encoding="utf-8", errors="replace").splitlines()[-60:], "~~~~"]
     solved = {}
     for name, (title, agent) in answers.items():
         text = agent.report.read_text(encoding="utf-8", errors="replace").strip() if agent.word else ""

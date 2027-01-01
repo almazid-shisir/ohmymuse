@@ -24,6 +24,7 @@ PROJECTS = HOME / "workspace/projects"
 STACKS = ("rust", "blood", "python", "web")
 PLACES = (*STACKS, "computer", "account")
 LOCKED = ("SPEC.md", "REVIEW.md", "tests/acceptance")
+MINUTE = 60 * float(os.environ.get("OHMYMUSE_MINUTE", "1"))   # tests make time run faster
 NOTHING = ("", "-", "none", "nothing")
 
 
@@ -31,8 +32,13 @@ def stop(text):
     sys.exit(f"{Path(sys.argv[0]).name}: {text}")
 
 
+def at_most(minutes):
+    """Goes before a command that asks a website. One that the user has not allowed yet can hold a request for ever."""
+    return ["timeout", "-k", "5", str(max(10, int(minutes * MINUTE)))]
+
+
 def git(where, *args, check=True, stdin=None, env=None):
-    run = subprocess.run(["git", "-C", str(where), *args], capture_output=True, encoding="utf-8", errors="surrogateescape",
+    run = subprocess.run([*(at_most(10) if args[0] in ("fetch", "push") else []), "git", "-C", str(where), *args], capture_output=True, encoding="utf-8", errors="surrogateescape",
                          check=False, input=stdin, env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})})   # nobody is there to type a password
     if check and run.returncode:
         stop(f"git {' '.join(args)}: {run.stderr.strip()}")
@@ -325,6 +331,34 @@ def changed_parts(old, new):
     return ([i for i in now if i not in was], [i for i in now if i in was and now[i] != was[i]], [i for i in was if i not in now])
 
 
+def follow(top):
+    """Bring the spec of main into the build branch, and open finished parts again whose rules changed. Returns the parts that are (new, changed, gone)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(f'git -C "{top}" archive main | tar -x -C "{tmp}"', shell=True, check=True)
+        new, changed, gone = changed_parts(read(top), read(Path(tmp)))
+    git(top, "merge", "--abort", check=False)   # of an earlier run that was cut off. Nothing else is open here, the callers made sure of that
+    progress = top / "PROGRESS.md"
+    text = progress.read_text(encoding="utf-8")
+    for part in {*changed, *gone, "goal"}:   # a finished part with new rules is not finished
+        text = re.sub(rf"^- \[[xX]\] {re.escape(part)}\b", f"- [ ] {part}", text, flags=re.MULTILINE)
+    if text != progress.read_text(encoding="utf-8"):   # before the merge, so that a reset in between forgets nothing
+        progress.write_text(text, encoding="utf-8")
+        git(top, "commit", "-q", "-m", "progress: the spec changed, so these parts are open again", "--", "PROGRESS.md")
+    run = subprocess.run(["git", "-C", str(top), "merge", "-q", "--no-commit", "--no-ff", "main"], capture_output=True, text=True, check=False)
+    clash = [f for f in git(top, "diff", "--name-only", "-z", "--diff-filter=U").split("\0") if f]
+    if run.returncode and not clash:
+        stop(f"git merge main: {run.stderr.strip()}")
+    for f in {*clash, "PROGRESS.md"}:   # the file as the build has it
+        git(top, *(("checkout", "-q", "HEAD") if git(top, "ls-tree", "HEAD", "--", f) else ("rm", "-q", "-f")), "--", f)
+    git(top, "commit", "-q", "--no-edit")
+    if clash:   # the part "goal" is open again after every new spec, and its builder reads this note
+        note = HOME / "workspace/briefs" / top.name / "goal.note"
+        note.parent.mkdir(parents=True, exist_ok=True)
+        with note.open("a", encoding="utf-8") as out:
+            out.write(f"I changed {', '.join(clash)} in main while you were building, and the build kept its own version. See mine with `git show main:<file>`, and bring my changes in.\n")
+    return new, changed, gone
+
+
 def save(file, top):
     raw = file.read_bytes()
     spec = read(raw.decode("utf-8", errors="replace"))
@@ -337,42 +371,38 @@ def save(file, top):
         git(top, "fetch", "-q", "origin", "main", check=False)
         if branch != "main" and git(top, "rev-list", "--count", "origin/main..main", check=False) == "0":
             git(top, "update-ref", "refs/heads/main", "origin/main")
-    with tempfile.TemporaryDirectory() as tmp:   # the spec that is in main now, and an index of its own
-        subprocess.run(f'git -C "{top}" archive main | tar -x -C "{tmp}"', shell=True, check=True)
-        old, index = read(Path(tmp)), {"GIT_INDEX_FILE": f"{tmp}/.index"}
+    parts = changed_parts(read(top), spec)
+    with tempfile.TemporaryDirectory() as tmp:   # an index of its own
+        index = {"GIT_INDEX_FILE": f"{tmp}/.index"}
         git(top, "read-tree", "main", env=index)
-        git(top, "rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", *LOCKED, env=index)
+        git(top, "rm", "-r", "-q", "-f", "--cached", "--ignore-unmatch", "--", *LOCKED, env=index)
         for path, body in {"SPEC.md": spec.text, **spec.files}.items():
             blob = git(top, "hash-object", "-w", "--stdin", stdin=body)
             git(top, "update-index", "--add", "--cacheinfo", f"{'100755' if path.endswith('.sh') else '100644'},{blob},{path}", env=index)
         tree = git(top, "write-tree", env=index)
-    if tree == git(top, "rev-parse", "main^{tree}"):
+    if there := tree == git(top, "rev-parse", "main^{tree}"):
         print("This spec is already in main.")
-        return
-    note = f"spec: the user attached {file.name}\n\nsha256 {hashlib.sha256(raw).hexdigest()}"
-    commit = git(top, "commit-tree", tree, "-p", "main", "-m", note)
-    if git(top, "remote"):
-        push = subprocess.run(["git", "-C", str(top), "push", "-q", "origin", f"{commit}:refs/heads/main"], capture_output=True, text=True, check=False)
-        if push.returncode:
-            stop(f"GitHub did not take the new spec into main:\n{push.stderr.strip()}\n"
-                 "If main is locked, push it as spec/<name>, open a pull request and ask the user to merge it.")
-    git(top, "update-ref", "refs/heads/main", commit)
-    if branch == "main":
-        git(top, "reset", "-q", "--hard", "main")
-    new, changed, gone = changed_parts(old, spec)
-    if branch.startswith("build/"):
-        git(top, "merge", "-q", "--no-edit", "main")
-        progress = top / "PROGRESS.md"
-        text = progress.read_text(encoding="utf-8")
-        for part in {*changed, *gone, "goal"}:   # a finished part with new rules is not finished
-            text = re.sub(rf"^- \[[xX]\] {re.escape(part)}\b", f"- [ ] {part}", text, flags=re.MULTILINE)
-        if text != progress.read_text(encoding="utf-8"):
-            progress.write_text(text, encoding="utf-8")
-            git(top, "commit", "-q", "-m", "progress: the spec changed, so these parts are open again", "--", "PROGRESS.md")
+    else:
+        note = f"spec: the user attached {file.name}\n\nsha256 {hashlib.sha256(raw).hexdigest()}"
+        commit = git(top, "commit-tree", tree, "-p", "main", "-m", note)
+        if git(top, "remote"):
+            push = subprocess.run([*at_most(10), "git", "-C", str(top), "push", "-q", "origin", f"{commit}:refs/heads/main"], capture_output=True, text=True, check=False)
+            if push.returncode:
+                stop(f"GitHub did not take the new spec into main:\n{push.stderr.strip()}\n"
+                     "If main is locked, push it as spec/<name>, open a pull request and ask the user to merge it.")
+        git(top, "update-ref", "refs/heads/main", commit)
+        if branch == "main":
+            git(top, "reset", "-q", "--hard", "main")
+    if branch.startswith("build/") and git(top, "diff", "--name-only", "HEAD", "main", "--", *LOCKED):   # also when an earlier run was cut off right here
+        follow(top)
         if git(top, "remote"):
             git(top, "push", "-q", "origin", branch, check=False)
-    print("The new spec is in main" + (f" and in {branch}." if branch.startswith("build/") else "."))
-    for word, some in (("New", new), ("Changed", changed), ("No longer in the spec", gone)):
+        print(f"The new spec is in main and in {branch}.")
+    elif there:
+        return
+    else:
+        print("The new spec is in main.")
+    for word, some in zip(("New", "Changed", "No longer in the spec"), parts):
         if some:
             print(f"{word}: {', '.join(some)}")
 

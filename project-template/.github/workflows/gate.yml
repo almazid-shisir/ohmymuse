@@ -13,20 +13,20 @@ jobs:
   gate:
     name: gate into ${{ github.base_ref }}   # tools/judge.sh reads this name
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 65   # tools/tell.sh stops earlier, because only a red run is reported
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Install what this project needs
-        run: bash tools/setup.sh
+        run: bash tools/tell.sh 20 bash tools/setup.sh
       - name: Run the gate
         env:
           GATE_BRANCH: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: bash tools/gate.sh "origin/$BASE"
+        run: bash tools/tell.sh 40 bash tools/gate.sh "origin/$BASE"
       - name: Keep the pictures of a failed screen test
         if: failure()
         uses: actions/upload-artifact@v7

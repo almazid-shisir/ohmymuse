@@ -14,3 +14,5 @@ judge="$(grep -E '^(tools|\.github)/' <<<"$files" || true)"
 spec="$(grep -E '^(SPEC\.md$|REVIEW\.md$|tests/acceptance/)' <<<"$files" || true)"
 [ -z "$judge" ] || stop "only the owner changes the judge: ${judge//$'\n'/ }" "leave these files alone and report SPEC PROBLEM with the evidence."
 [ -z "$spec" ] || [[ "$branch" == spec/* ]] || stop "the spec and its tests are locked: ${spec//$'\n'/ }" "report SPEC PROBLEM with the evidence, and make the code fit the test."
+big="$(git diff --cached --name-only --no-renames --diff-filter=d -z | xargs -0 -r stat -c '%s %n' 2>/dev/null | awk '$1 > 95 * 1024 * 1024' | cut -d' ' -f2-)" || true
+[ -z "$big" ] || stop "GitHub takes no file over 100 MB, and then not one commit of this branch: ${big//$'\n'/ }" "git rm --cached the file, add it to .gitignore, and let a script of the project make or download it."
