@@ -328,7 +328,7 @@ Build the product in the attached SPEC.md. I approve everything in it. Work on y
 **Settings on Muse, once.** Muse cannot change these itself.
 - Settings → Browser: "Visit websites" and "Download files" on Allow.
 - Settings → Permissions: web access and connectors on "Ask for some actions". It is the freer of the two choices.
-- Websites cannot be typed into the list by hand. Step 2 of the prompt knocks at all of them, and the user chooses the lasting Allow on each card. One Allow also covers the subdomains. The websites of the kit: github.com, api.github.com, release-assets.githubusercontent.com, raw.githubusercontent.com, conda.anaconda.org, registry.npmjs.org, cdn.playwright.dev, index.crates.io, static.crates.io, pypi.org, files.pythonhosted.org, blood-lang.org, context7.com, www.skills.sh.
+- Websites cannot be typed into the list by hand. Step 2 of the prompt knocks at all of them, and the user chooses the lasting Allow on each card. One Allow also covers the subdomains. The websites of the kit: github.com, api.github.com, release-assets.githubusercontent.com, raw.githubusercontent.com, conda.anaconda.org, registry.npmjs.org, cdn.playwright.dev, storage.googleapis.com, playwright.download.prss.microsoft.com, index.crates.io, static.crates.io, pypi.org, files.pythonhosted.org, blood-lang.org, context7.com, www.skills.sh.
 - The hourly job runs once at the start. When it brings cards of its own, choose the lasting Allow there too.
 - Leave the eight direct network protocols off. Muse's own safety check has no switch, so a question from it can still come.
 
@@ -358,6 +358,8 @@ The report says `Verdict: PASS` or `FAIL`, then what was tried and what was seen
 ## 8. Final review
 
 Do this when Muse says that it is finished. Its pull request from `build/<name>` into `main` has a green `judge`. When `judge` is missing, GitHub did not run the checks, most likely because the free minutes are used up, and Muse ran them itself: say so in your report.
+
+You need the pull request and its code, and the repository is private. When you cannot open it here, send the user to https://claude.ai/code: connect GitHub, choose the project, attach `held-back-checks.md`, and ask there for part 8 of this skill.
 1. Compare `SPEC.md`, `REVIEW.md` and `tests/acceptance/` in it with what you wrote. Tell the user first when they differ.
 2. Read the line `Not verified:`. Those are the places to test.
 3. Read the change against the spec, one rule at a time. Look for what tests cannot see: a test that checks nothing, a script that only prints, an answer written in by hand to fit a test.

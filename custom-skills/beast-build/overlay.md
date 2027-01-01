@@ -24,7 +24,8 @@ This computer and this project
   `snapshot --interactive`, `click`, `fill`, `screenshot`, and `console` for the errors of the page. When
   a page does not work there, add `--engine chromium`, then try `playwright-cli`. Muse's own browser is
   for public websites: it cannot open this computer's addresses.
-- Look at a desktop app on the virtual screen: `~/workspace/bin/screen.sh --help`.
+- Look at a desktop app on the virtual screen: `~/workspace/bin/screen.sh --help`. Run `export
+  SCREEN_NAME=<part>` first, so that each agent has a screen of its own.
 - Take a free port for every server you start: `bash tools/port.sh`. Other agents test at the same time.
   Start it in the background with its output in a file, `<command> > /tmp/<part>-<port>.log 2>&1 &`. In the
   foreground it can stall your shell.

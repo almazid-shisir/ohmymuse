@@ -197,6 +197,10 @@ def questions(b, found):
 def forget(b, name):
     """Try one row again, after the user answered or did something about it. The short names work too: risk-1, need-stripe."""
     names = {x: risk_name(r) for r in b.spec.risks for x in (f"risk-{r.number}", risk_name(r))} | dict.fromkeys(("skills", scout_name(b)), scout_name(b))
+    names |= {"github": "the row GitHub", "computer": "the row This computer"}   # both fail for reasons outside the spec, so the same spec gets a second chance
+    if name == "github":
+        for f in Results(b.top).folder.glob("github-*.json"):
+            f.unlink()
     for n in b.spec.needs:
         names |= dict.fromkeys((f"need-{slug(n.name)}", need_name(n)), need_name(n))
         if names.get(name) == need_name(n):
@@ -265,7 +269,8 @@ def copy(b):
 
 def failed(b):
     return (f"{b.name}: the first check FAILED, so nothing new is built.\nFOR THE USER: tell them in a few lines what does not work, and give them {copy(b)} for Claude.\n"
-            f"When they come back with a new SPEC.md: ~/workspace/bin/new-project.sh {b.name} --spec <file>, then ~/workspace/bin/next.py {b.name}")
+            f"When they come back with a new SPEC.md: ~/workspace/bin/new-project.sh {b.name} --spec <file>, then ~/workspace/bin/next.py {b.name}\n"
+            f"When only `GitHub` or `This computer` says NO, the spec is fine. Find the cause and repair it yourself, then: ~/workspace/bin/next.py again github {b.name} (or computer)")
 
 
 def report(b, key, results, found, gate, answers):
@@ -277,9 +282,9 @@ def report(b, key, results, found, gate, answers):
         if not ok:
             wrong.append(f"- **{what}:** {fix or seen}")
     here = computer(results)
-    row("This computer", here["ok"], here["seen"])
+    row("This computer", here["ok"], here["seen"], f"the spec is fine. {here['seen']}. When it is repaired: `next.py again computer {b.name}`")
     row("The spec", True, f"{len(b.spec.parts) - 1} parts in {b.spec.parts[-1].wave - 1} waves, and a test for each")
-    row("GitHub", gate["ok"], gate["seen"])
+    row("GitHub", gate["ok"], gate["seen"], f"no part is built yet, so the spec is most likely fine. {gate['seen']}. When the log shows a download that failed: `next.py again github {b.name}`")
     if not gate["ok"]:   # Claude cannot open the link of a private repository
         pages += ["", "### GitHub", "", "The end of its log:", "", "~~~~", *Path(gate["log"]).read_text(encoding="utf-8", errors="replace").splitlines()[-60:], "~~~~"]
     solved = {}

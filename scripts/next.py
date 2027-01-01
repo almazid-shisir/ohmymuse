@@ -7,7 +7,7 @@ start now. Inside the project, or with its name at the end:
   next.py                           do the next steps, and print what to start
   next.py --wait                    the same, but come back only when there is something to start or to tell
   next.py again <part> ["<text>"]   start a part over that waited for the user, with what they said. Also for a row
-                                    of the first check: risk-1, or need-<name> for a dependency or an account
+                                    of the first check: risk-1, need-<name> for a dependency or an account, github, or computer
   next.py agents <number>           the most agents at the same time. Without it: 6, and 2 more for every 6 parts that are in, up to 10
   next.py pause | go                the user said stop: agents finish what they do, and nothing new starts. And go on again
 These change nothing: --short (one line), --page (muse.md), --wake (for the hook: exit 10 when a build
@@ -657,7 +657,7 @@ def say(code, starts, text, name):
         print("\nSTART NOW, all at once. The words in quotes are the whole task of each subagent:")
         print("\n".join(f"{i}. {s}" for i, s in enumerate(starts, 1)))
     if code in (START, BUSY):
-        print(f"\n{'Then' if starts else 'Now'} run: ~/workspace/bin/next.py --wait {name}")
+        print(f"\n{'Then' if code == START else 'Now'} run: ~/workspace/bin/next.py --wait {name}")
     return code
 
 

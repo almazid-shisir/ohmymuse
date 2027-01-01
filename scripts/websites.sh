@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Knocks once at every website a build needs, all at the same time, so that Muse asks the user for all of them now.
 #   websites.sh [website...]   the websites of the kit, and those of the project. It remembers the project's own.
+#   websites.sh --once         for an hourly job: the same, but only in its first run and when a website is new
 #   websites.sh --list         only print the websites of the kit
 # Muse holds a request while its card waits for the user, so this waits up to five minutes for the answers.
 set -uo pipefail
@@ -8,8 +9,13 @@ set -uo pipefail
 hosts="github.com api.github.com release-assets.githubusercontent.com raw.githubusercontent.com conda.anaconda.org
   registry.npmjs.org cdn.playwright.dev storage.googleapis.com playwright.download.prss.microsoft.com
   index.crates.io static.crates.io pypi.org files.pythonhosted.org blood-lang.org context7.com www.skills.sh"
-case "${1:-}" in --list) echo "$hosts"; exit 0 ;; -h|--help) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
+case "${1:-}" in --list) echo "$hosts"; exit 0 ;; -h|--help) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 own="${HOME:=/home/hatch}/workspace/.ohmymuse/websites"; mkdir -p "$(dirname "$own")"; touch "$own"
+if [ "${1:-}" = --once ]; then   # a job can have permissions of its own, and at night nobody is there to answer
+  shift; asked="${own%/*}/asked-hourly"; all="$(echo $hosts $(cat "$own"))"
+  [ "$(cat "$asked" 2>/dev/null)" != "$all" ] || { echo "ASKED BEFORE"; exit 0; }
+  echo "$all" > "$asked"
+fi
 set -f   # *.example.com is a name here, not a pattern for files
 names="${*//,/ }"
 for h in $names; do

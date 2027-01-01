@@ -46,7 +46,7 @@ Muse cannot change these itself. With them it should ask you less often.
 
 - **Settings → Browser:** set "Visit websites" and "Download files" to Allow.
 - **Settings → Permissions:** keep web access and connectors on "Ask for some actions". Of the two choices, this one asks less.
-- **Websites cannot be added to the list by hand.** So in step 2 of the prompt Muse knocks once at each of them. Choose the lasting Allow on every card that comes. The websites of the kit: `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `raw.githubusercontent.com`, `conda.anaconda.org`, `registry.npmjs.org`, `cdn.playwright.dev`, `index.crates.io`, `static.crates.io`, `pypi.org`, `files.pythonhosted.org`, `blood-lang.org`, `context7.com`, `www.skills.sh`.
+- **Websites cannot be added to the list by hand.** So in step 2 of the prompt Muse knocks once at each of them. Choose the lasting Allow on every card that comes. The websites of the kit: `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `raw.githubusercontent.com`, `conda.anaconda.org`, `registry.npmjs.org`, `cdn.playwright.dev`, `storage.googleapis.com`, `playwright.download.prss.microsoft.com`, `index.crates.io`, `static.crates.io`, `pypi.org`, `files.pythonhosted.org`, `blood-lang.org`, `context7.com`, `www.skills.sh`.
 - **The hourly job runs once right at the start.** If it asks for permissions of its own, choose the lasting Allow there too.
 - **Muse's own safety check has no switch.** So now and then it can still ask something. Then only that agent stops, and the others go on.
 
@@ -64,6 +64,7 @@ Muse cannot change these itself. With them it should ask you less often.
 - **Your code is saved.** About once a minute the whole project goes to your private repository, unfinished files too. Only files named in `.gitignore` and files over 95 MB are left out. Everything else goes up as it is, `.env` files included.
 - **How far is it?** See `muse.md` on the branch `muse` of your project's repository. It is renewed within about a minute when something changed.
 - **It should go on without you.** When the work stands still, a hook and an hourly job wake Muse up again.
+- **You can ask something in between.** Muse answers and goes on. Only "stop" ends its work.
 - **To stop it,** tell Muse: `next.py pause <name>`. To go on: `next.py go <name>`. Agents that are at work finish their task first.
 
 ## What came from whom
@@ -114,13 +115,17 @@ Only these are our own: the scripts that tie everything together on Muse (`scrip
 | A short request for the smallest change lowered a score for needless code by 40%, or by 14% without the test files ([2612.04613](https://arxiv.org/abs/2612.04613)) | This line is in `SOUL.md` and in every brief |
 | One sentence that puts the code above a document that disagrees with it raised the right choices from 4.2% to 91.4% ([2610.30571](https://arxiv.org/abs/2610.30571)) | This line is there too |
 | With a tool to call for help when stuck, runs that burned their whole budget fell from 34% to 6.7% ([2610.31895](https://arxiv.org/abs/2610.31895)) | `BLOCKED`, `FLAGGED` and `SPEC PROBLEM:` |
-| "Keep going until it is solved, look instead of guessing, plan first" works ([OpenAI](https://cookbook.openai.com/examples/gpt4-1_prompting_guide)) | The first three working rules in `SOUL.md` |
-| Rules that must always hold belong at the beginning ([Meta's guide for Muse Spark](https://github.com/meta-models/meta-oss-cookbook/blob/main/muse-spark/prompting/README.md)) | The order of `AGENTS.md` |
-| "You are a top expert" does not make answers more correct. Neither do threats or the promise of a tip ([2512.05858](https://arxiv.org/abs/2512.05858), [Wharton](https://gail.wharton.upenn.edu/research-and-insights/techreport-threaten-or-tip/)). | Nothing of the kind is in here |
+| Told that the spec wins over a wrong test, and that saying so is a good result, agents stopped bending their code to fit that test: from 88% to 0%. A first result, from 20 tasks ([2610.04793](https://arxiv.org/abs/2610.04793)). | A rule in `AGENTS.md`, in the briefs, and in what git says when it refuses a changed test |
+| "Do not special-case tests to make them pass": 22 of 60 runs cheated without this sentence, and 1 of 60 with it ([2611.23335](https://arxiv.org/abs/2611.23335)) | This sentence is there word for word |
+| "Keep going until it is solved" and "look instead of guessing" work ([OpenAI](https://developers.openai.com/cookbook/examples/gpt4-1_prompting_guide)) | Two lines in `SOUL.md` |
+| Muse Spark pays more attention to the beginning of a text ([Meta](https://dev.meta.ai/docs/muse-spark-open/prompting)) | The rules that always hold stand first in `AGENTS.md` |
+| "You are a world-class engineer" makes agents follow instructions 17 to 30 points less ([2611.31264](https://arxiv.org/abs/2611.31264)). Threats and the promise of a tip do not help either ([Wharton](https://gail.wharton.upenn.edu/research-and-insights/techreport-threaten-or-tip/)). | Nothing of the kind is in here |
 | Instruction files such as `AGENTS.md` do not raise the success rate just by being there, and in one study they raised the cost by more than 20% ([2602.11988](https://arxiv.org/abs/2602.11988), [2607.27250](https://arxiv.org/abs/2607.27250)) | Everything that Muse reads in every chat stays under 2,500 words together |
 | Small skills with one focus beat large ones ([2602.12670](https://arxiv.org/abs/2602.12670)) | All the rest is in `library/` and is read when needed |
 | With the right skill at hand 55.4% of the tasks succeed, without any skill 35.4%. When the agent has to search among 34,000 skills itself it is 40.1%, and with unfitting skills some models do worse than with none ([2604.04323](https://arxiv.org/abs/2604.04323)). | Before the build one agent searches, reads and chooses. The others find the choice in their own briefs. When nothing good fits, nothing is taken. |
 | Agents fit their code to the tests they can see ([2605.21384](https://arxiv.org/abs/2605.21384)) | Claude keeps a few checks back and runs them at the end |
+
+[`library/README.md`](library/README.md#where-the-wording-of-our-own-texts-comes-from) names the source of each borrowed line.
 
 More agents are not always better. In parallel they use 1.4 to 3.3 times as many tokens, and mostly very long tasks gain from it ([2610.10263](https://arxiv.org/abs/2610.10263)). So the kit starts with 6, and work that depends on other work never runs beside it.
 
@@ -129,7 +134,7 @@ More agents are not always better. In parallel they use 1.4 to 3.3 times as many
 | Where | What it does | Can it be bypassed? |
 |---|---|---|
 | The checker on GitHub | Catches a changed spec or test, a skipped or deleted test, broken code, and a pull request without the lines `Verified:` and `Not verified:`. When it is red, Muse's script does not merge. | Without a lock, a person or Muse can still merge by hand |
-| git hooks | Stop code that goes straight to `main`, changes to the spec, and forced pushes | Yes, with `--no-verify` |
+| git hooks | Stop code that goes straight to `main`, changes to the spec, files that are too big for GitHub, and forced pushes | Yes, with `--no-verify` |
 | Written instructions | Everything else | Yes |
 
 - **A real lock on `main`, if you want one:** inside the project run `~/workspace/bin/lock.sh on`, then `lock.sh test`. It works in a public repository, or with GitHub Pro. After that a new spec also has to come in through a pull request. A Muse that uses your own GitHub login can take the lock off again.

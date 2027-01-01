@@ -195,6 +195,13 @@ def main():
     ok("and it goes on when they say so", short().startswith("UNFINISHED: greeter, 0 of 4 parts are in."), short())
     code, out, started = step()
     ok("the first check asks an agent about the risk, and one about skills", code == 10 and started == ["Risk 1, Speed", "Skills of others"], out)
+    fake = (BOX / "tools/gh").read_text()   # GitHub has a bad minute while it tries the empty project
+    (BOX / "tools/gh").write_text(fake.replace('["bash", "tools/gate.sh", ', '["bash", "-c", "echo curl: 503; exit 1", '))
+    code, out, started = until("the first check FAILED")
+    ok("a red GitHub stops the first check, and the way on is named", code == 12 and not started and "again github greeter" in out, out)
+    (BOX / "tools/gh").write_text(fake)
+    code, out = run(sys.executable, BIN / "next.py", "again", "github", "greeter")
+    ok("the same spec gets a second chance at GitHub", code == 0 and "the row GitHub starts over" in out, out)
     code, out, started = until("the first check passed")
     ok("the first check passes, and the build starts by itself", started == ["01-base build"], out)
     text = (P / "FIRST-CHECK.md").read_text()

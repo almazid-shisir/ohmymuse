@@ -30,7 +30,7 @@ case "${1:-}" in
     fi
     rm -rf "$state"; mkdir -p "$state/run" /tmp/.X11-unix; chmod 700 "$state/run"; chmod 1777 /tmp/.X11-unix
     XDG_RUNTIME_DIR="$state/run" XKB_CONFIG_ROOT="$env/share/X11/xkb" PATH="$env/bin:$PATH" setsid "$env/bin/weston" \
-      --backend=headless --renderer=pixman --shell=kiosk --xwayland --width="${size%x*}" --height="${size#*x}" \
+      --backend=headless --fake-seat --renderer=pixman --shell=kiosk --xwayland --width="${size%x*}" --height="${size#*x}" \
       --socket=screen --debug --idle-time=0 --log="$state/weston.log" >"$state/log" 2>&1 </dev/null &
     echo $! > "$state/pid"
     for _ in $(seq 100); do

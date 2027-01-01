@@ -25,7 +25,7 @@ The method is other people's: Autopilot-full from pstack by Lauren Tan, the brie
 Repeat this until `next.py` prints `FINISHED`. A message from the user or a summary of a long chat does not end the loop. Everything that counts stands in git and in the reports, so answer the user, run `next.py` and go on.
 1. Run `~/workspace/bin/next.py <project>`.
 2. Start every subagent it prints, all at once. The words in quotes are the whole task of each.
-3. Run `~/workspace/bin/next.py --wait <project>`. It comes back when there is something to start or to tell. A report that arrives in the chat means the same: run it again.
+3. Run `~/workspace/bin/next.py --wait <project>`. It comes back when there is something to start or to tell. When Muse moves it to the background, wait for that one and start no second. A report that arrives in the chat means the same: run it again.
 4. When it prints `FOR THE USER`, send all those points in one message, each with your recommendation. Keep everything else going. When no agent is at work, end your turn and wait for the answer.
 
 `next.py` runs the first check, opens and merges the pull requests of the parts, ticks `PROGRESS.md` and cleans up. Leave those steps to it. When an agent answered in the chat and its report file is missing, save its answer as that file. The path is at the end of its brief.
@@ -39,6 +39,7 @@ Repeat this until `next.py` prints `FINISHED`. A message from the user or a summ
 - **What can be undone, you decide.** Write the reason into the pull request or `PROGRESS.md`. When no rule covers it, decide by `~/workspace/library/ai-rulebook/principles.md`.
 
 ## 4. What the user hears
+- When the repository is there: its link, and the link of the page `muse.md` on its branch `muse`, where they see how far the build is.
 - After the first check: whether it passed, in a few lines, with the file that `next.py` names. When it failed, that file goes to Claude, and you wait for a new `SPEC.md`.
 - After each wave: what works now, and what is next. One short message.
 - At the end: what works, what is not verified, what you decided for them and why, and the link of the pull request. The merge into `main` is theirs. Remove the hourly job, and the hook when no other project is being built.

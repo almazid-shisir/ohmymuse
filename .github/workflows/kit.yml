@@ -60,13 +60,16 @@ jobs:
   journey:
     name: from the spec to the finished pull request
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: pipx install uv && npm install --global bun
       - run: python3 tests/journey-test.py
+      - name: The same when something goes wrong
+        if: ${{ !cancelled() }}
+        run: python3 tests/trouble-test.py
 
   judge:
     name: judge (${{ matrix.of }})
