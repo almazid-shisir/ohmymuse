@@ -65,6 +65,7 @@ if [[ " $* " != *" --light "* ]]; then
   again() { bash "$kit/scripts/bootstrap.sh" --no-login --repair > "$box/again.log" 2>&1; }
   check "without the website of Chromium the other tools still come" 'again && grep -q "PART  chromium" "$box/again.log" && ! grep -qE "PART  (ctx7|bloodwright|blood-browser)" "$box/again.log"'
   check "and it says what to do"      'grep -q "NOT INSTALLED.*websites.sh.*chromium.log" "$box/again.log" && grep -q "403" "$HOME/workspace/.ohmymuse/chromium.log"'
+  [ "$fails" = 0 ] || { tail -n 70 "$box/again.log"; tail -n 5 "$HOME/workspace/.ohmymuse/chromium.log"; }
   rm "$box/net/refuse"
   check "once it is allowed, Chromium comes too" 'again && ! grep -q "PART  chromium" "$box/again.log"'
 fi
