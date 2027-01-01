@@ -4,12 +4,16 @@
 #   websites.sh --list         only print the websites of the kit
 # Muse holds a request while its card waits for the user, so this waits up to five minutes for the answers.
 set -uo pipefail
+# cdn.playwright.dev sends every download on to one of the two names after it.
 hosts="github.com api.github.com release-assets.githubusercontent.com raw.githubusercontent.com conda.anaconda.org
-  registry.npmjs.org cdn.playwright.dev index.crates.io static.crates.io pypi.org files.pythonhosted.org blood-lang.org context7.com www.skills.sh"
+  registry.npmjs.org cdn.playwright.dev storage.googleapis.com playwright.download.prss.microsoft.com
+  index.crates.io static.crates.io pypi.org files.pythonhosted.org blood-lang.org context7.com www.skills.sh"
 case "${1:-}" in --list) echo "$hosts"; exit 0 ;; -h|--help) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 own="${HOME:=/home/hatch}/workspace/.ohmymuse/websites"; mkdir -p "$(dirname "$own")"; touch "$own"
-for h in "$@"; do
-  h="${h#*://}"; h="${h%%/*}"
+set -f   # *.example.com is a name here, not a pattern for files
+names="${*//,/ }"
+for h in $names; do
+  h="${h#*://}"; h="${h%%[/:]*}"; h="${h#\*.}"
   [[ "$h" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "websites.sh: $h is not the name of a website" >&2; exit 2; }
   grep -qxF "$h" "$own" || echo "$h" >> "$own"
 done
@@ -22,4 +26,5 @@ left="$(ls "$closed")"
 [ -n "$left" ] || { echo "ALL OPEN"; exit 0; }
 echo "NOT OPEN: $(echo $left)"
 echo "Ask the user to choose the lasting Allow for these, then run this again. Do not look for a way around it."
+echo "One that stays closed after their Allow may have a wrong name: tell the user, and go on with the next step."
 exit 1

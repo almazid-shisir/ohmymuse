@@ -10,6 +10,7 @@ cat > "$box/tools/gh" <<'S'
 echo "$*" >> "$BOX/gh.log"
 case "$*" in
   "api user --jq .login") [ -e "$BOX/connected" ] && echo ada ;;
+  "api user --include") [ -e "$BOX/connected" ] || exit 1; printf 'HTTP/2.0 200 OK\r\nX-Oauth-Scopes: %s\r\n\r\n{"login":"ada","id":42}\n' "$(cat "$BOX/scopes")" ;;
   "api user --jq .id") echo 42 ;;
   "auth login --help") echo "  --web" ;;
   "auth login"*) [ -z "${GH_TOKEN:-}" ] || { echo "GH_TOKEN is set"; exit 1; }
@@ -24,7 +25,7 @@ case "$*" in
   "login --no-browser") echo "Open https://context7.com/device?user_code=XY99-ZZ11"; for _ in $(seq 200); do [ -e "$BOX/c7" ] && exit 0; sleep 0.1; done ;;
 esac
 S
-chmod +x "$box"/tools/*; login() { bash "$kit/scripts/login.sh" "$@" 2>&1; }
+echo "gist, read:org, repo, workflow" > "$box/scopes"; chmod +x "$box"/tools/*; login() { bash "$kit/scripts/login.sh" "$@" 2>&1; }
 fails=0; ok() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1: ${out:-}"; fails=$((fails+1)); fi; }
 
 out="$(login status)"; rc=$?
@@ -42,4 +43,9 @@ ok "commits carry the user's name"      '[ "$(git config --global user.name)" = 
 ok "git uses the login"                 'grep -q "auth setup-git" "$box/gh.log"'
 touch "$box/c7"; out="$(login)"
 ok "afterwards nothing is asked"        '[[ "$out" == *"GitHub: connected as ada"* && "$out" == *"Context7: connected"* ]]'
+rm "$box/connected" "$HOME/.gitconfig"; : > "$box/gh.log"; login >/dev/null; touch "$box/connected"   # the user finishes while nobody looks
+for _ in $(seq 50); do [ ! -s "$HOME/.gitconfig" ] || break; sleep 0.1; done; out="$(cat "$box/gh.log")"
+ok "git can push as soon as the user is done" '[ "$(git config --global user.name)" = ada ] && grep -q "auth setup-git" "$box/gh.log"'
+sleep 0.5; echo "gist, read:org, repo" > "$box/scopes"; out="$(login status; login)"
+ok "a login without the right to push workflows is renewed" '[[ "$out" == *"GitHub: not connected"*"enter the code AB12-CD34"* ]]'
 echo; [ "$fails" = 0 ] && echo "The login works." || { echo "$fails failed"; exit 1; }

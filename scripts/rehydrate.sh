@@ -25,7 +25,7 @@ mkdir -p "${TMPDIR}" "${SCCACHE_DIR}" "${PIXI_CACHE_DIR}" "${UV_CACHE_DIR}" "${R
 
 # At the end of PATH, so that Muse's own tools in /opt/hatch/bin and /opt/hatch-image/bin always win.
 # workspace/bin comes before the others: it holds the wrappers for clang, chromium and blood-browser.
-for _d in "${_w}/bin" "${HOME}/.blood/bin" "${_env}/bin" "${CARGO_HOME}/bin" "${PIXI_HOME}/bin" "${_w}/node-tools/node_modules/.bin"; do
+for _d in "${_w}/bin" "${HOME}/.blood/bin" "${_env}/bin" "${CARGO_HOME}/bin" "${PIXI_HOME}/bin" "${_w}/node-tools/node_modules/.bin" "${HOME}/.local/bin"; do
   case ":${PATH}:" in *":${_d}:"*) ;; *) export PATH="${PATH}:${_d}" ;; esac
 done
 
