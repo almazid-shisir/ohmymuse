@@ -37,13 +37,12 @@ flock -w 1800 9 || { echo "ERROR: another setup is still running." >&2; exit 1; 
 free_mb="$(df -Pm "$HOME" | awk 'NR==2 {print $4}')"
 [ "$free_mb" -ge 8192 ] || { echo "ERROR: 8 GB of free space is needed under $HOME, and there are $free_mb MB." >&2; exit 1; }
 [ -x /usr/bin/cc ] || { echo "ERROR: /usr/bin/cc is missing. Rust and Blood need it to link programs." >&2; exit 1; }
-# Ask every website at once, so that all questions of Muse about new websites come now and not in the middle of a build.
-hosts="github.com api.github.com release-assets.githubusercontent.com raw.githubusercontent.com conda.anaconda.org
-  registry.npmjs.org cdn.playwright.dev index.crates.io static.crates.io pypi.org files.pythonhosted.org blood-lang.org context7.com www.skills.sh"
+# The user was asked for all of them by websites.sh. This only looks whether they answer.
+hosts="$(bash "$kit/scripts/websites.sh" --list)"
 net="$(mktemp -d "$w/.tmp/net.XXXXXX")"
 for h in $hosts; do (curl -sS -o /dev/null --max-time 20 "https://$h/" 2>/dev/null || touch "$net/$h") & done; wait
 blocked="$(ls "$net")"; rm -rf "$net"
-[ -z "$blocked" ] || note "These websites did not answer: $(echo $blocked). Ask the user to allow them, then run this again."
+[ -z "$blocked" ] || note "These websites did not answer: $(echo $blocked). Run websites.sh, ask the user to allow them, then run this again."
 if grep -qxE 'github.com|conda.anaconda.org' <<<"$blocked"; then echo "ERROR: github.com and conda.anaconda.org are needed for the setup." >&2; exit 2; fi
 
 # ---------------------------------------------------------------- helpers
