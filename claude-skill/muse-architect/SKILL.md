@@ -67,7 +67,6 @@ For each thing that nobody should write by hand:
 3. Write down the exact command that installs it, a command that proves it is there, what it is for, and `Else: <second choice>`. Muse takes the second choice by itself when the first does not work.
 4. Make a row in `Risks` for what reading could not settle, with the smallest experiment that would.
 5. For work that few people know by heart, such as payments, look for a skill by the maker of the product and read it. You choose better than Muse does. Name a good one in `Decisions`: `- **Skills:** stripe/ai@stripe-best-practices for 05-pay`, with the exact name of the part. Muse checks it, and looks for others by itself.
-
 6. Write down every website the build will talk to: where each install downloads from, and each service the product or its tests call, such as `api.stripe.com`. They go into the prompt of part 5, because Muse asks the user for each new one.
 
 Take few. Each library is one more thing that can break.
@@ -288,7 +287,7 @@ test("notes from before the restart can be found", async ({ page }) => {
 - Test every rule of the part. Look at independent evidence, such as the database or the file, and not only at what the program says about itself.
 - Take a free port with `tools/port.sh` and a folder of its own. Many agents test at the same time. Stay under ten minutes.
 - For a web page, write `*.spec.ts` in the words of Playwright and call `tools/browser.sh` from `run.sh`. Find things by label and role.
-- For a desktop window, call `~/workspace/bin/screen.sh` from `run.sh`, with `export SCREEN_NAME=<part>` so that each test has its own screen: `start`, `run <program>`, `do mousemove 100 45 click 1`, `do type "hello"`, `do key Return`, `shot <file.png>`, `stop`. Check what the app leaves behind, such as its file. Where `screen.sh` is missing, test everything but the window. A window in Rust must draw through `wgpu`, the default of `eframe`, because one that wants OpenGL does not open there.
+- For a desktop window, call `~/workspace/bin/screen.sh` from `run.sh`, with `export SCREEN_NAME=<part>` so that each test has its own screen: `start`, `run <program>`, `do mousemove 100 45 click 1`, `do type "hello"`, `do key Return`, `shot <file.png>`, `stop`. Check what the app leaves behind, such as its file. GitHub sets up the same screen when a test names that path. A window in Rust must draw through `wgpu`, the default of `eframe`, because one that wants OpenGL does not open there.
 - GitHub has none of the user's keys, so no test may need one. For a service behind a key, let the product read its address and its key from the environment, and start a small stand-in for it from `tests/acceptance/lib/`, which writes down what it receives. The real service belongs in the held-back checks.
 - Files that several tests share go into `tests/acceptance/lib/`.
 - A test that passes on an empty project proves nothing.
@@ -345,7 +344,7 @@ Leave out the sentence about websites or programs when there are no new ones. Mu
 The report says `Verdict: PASS` or `FAIL`, then what was tried and what was seen.
 - **PASS:** tell the user in two or three lines that Muse is already building, what it replaced if anything, and that they have nothing to do. Check each `Changed:` line: does the user still get what the spec promised?
 - **FAIL:** read `What must change in the spec` and the reports of the trials below it. Explain the cause in simple words. Offer the ways out with your recommendation, talk it through, change the spec, check it, and hand it over with the prompt for a changed spec. Repeat this until it passes.
-- **Only `GitHub` or `This computer` says NO:** the spec is most likely fine. Read what was seen, and let the user ask Muse to repair the cause and to try that row again.
+- **Only `GitHub` or `This computer` says NO:** the spec is most likely fine. Read what was seen, and give the user this for Muse: "Find the cause and repair it. Then run `~/workspace/bin/next.py again github <name of the project>` and go on." For the other row it is `again computer`.
 - **An account is missing:** the spec is fine. Tell the user what to do, and then to write to Muse: "Done. Try it again: `next.py again need-<name of the account> <name of the project>`".
 
 ## 7. Questions from Muse

@@ -163,6 +163,7 @@ What the checker cannot catch: a test in name only (`assert True`), an answer wr
 **Tested**, again on GitHub after every change:
 - The whole setup on an empty computer, switched off in the middle, reset, and run without internet.
 - The whole way from a spec to the last pull request. Here GitHub, the agents and the check of the computer are stand-ins. The scripts, git and the checker are real.
+- On the same way, ten kinds of trouble, such as a setup that is cut off, a branch that you delete, a spec that changes during a review, and a test that never ends.
 - Attempts to cheat the checker in Python, Rust, web and Blood.
 - A whole web app in Rust from the example of the Claude skill, with browser tests. Its code was written beforehand, not by agents.
 - Finding and reading skills from the real skills.sh and the real GitHub.
