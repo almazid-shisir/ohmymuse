@@ -26,16 +26,16 @@ Read on a real Muse on 31 December 2026. The second column is what it means for 
 |---|---|
 | **One agent, one computer for each user.** Ubuntu 24.04, x86_64, root, 1.5 shared CPU, 6 GB of memory with about 1.5 GB free, 150 GB of disk. No GPU, no Docker, no systemd login session. | Name libraries that build in small memory and run without Docker. What needs more runs on GitHub or a server. |
 | **Only the home folder survives.** Programs and everything else can vanish at any moment. The kit lives in the home folder, repairs itself, and saves each project to a private GitHub repository about once a minute. | Nothing to do. Never rely on a program that keeps running there. |
-| **The model is Muse Spark**, 350,000 tokens of context. At 272,000 the chat is summarized and details are lost. | Everything that matters stands in `SPEC.md`, never only in a chat. |
+| **The model is Muse Spark** with 350,000 tokens of context, and on a paid plan mostly Muse Wonder. At 272,000 the chat is summarized and details are lost. | Everything that matters stands in `SPEC.md`, never only in a chat. |
 | **It reads six short files in every chat:** `AGENTS.md`, `SOUL.md`, `IDENTITY.md`, `USER.md`, `MEMORY.md`, `TOOLS.md`. Longer instructions are skills in `~/workspace/custom-skills/`, read when needed. | The kit fills them. Leave rules about how to work out of the spec. |
 | **The main chat starts subagents.** Each gets only the text of its task, works in its own folder and branch, and reports back. Ten at once worked in a test with small jobs. The kit uses 6, then up to 10, and lets one heavy build run at a time. | Cut the work into parts that need nothing from each other. |
 | **Muse's own safety check can stop a command**, for no visible reason. It stopped 4 of 10 agents in the test. No setting changes it. | That agent stops, the others go on, and the user is asked once for all of them. |
 | **It works while the user is away.** A hook looks every minute whether a build stands still, and an hourly job goes on with it. Timing is loose. When the weekly tokens are used up, runs are skipped until the reset. | Nothing to do. |
-| **Nothing on Muse can refuse an action before it happens.** Git hooks help, and GitHub decides: every part is merged only after its tests pass there. | Your tests are the real lock. Write them so that only a working product passes. |
+| **Nothing on Muse can refuse an action before it happens.** Git hooks help, and GitHub decides: every part is merged only after its tests pass there. When the free minutes of the month are used up, Muse runs the same checks itself. | Your tests are the real lock. Write them so that only a working product passes. |
 | **The network is HTTPS only.** SSH, mail and database ports to the outside are blocked. A database on the same computer works. | Reach a cloud service through its HTTPS interface. For a remote database, let the deployed server talk to it. |
-| **Its own browser opens public websites, not its own computer.** For an app under construction the kit has Bloodwright and then Playwright. Desktop apps run on a screen in memory: pictures, mouse and keyboard, no sound and no GPU. | A web page can be tested fully. For a desktop app say what must be visible in a picture. |
+| **Its own browser opens public websites, not its own computer.** For an app under construction the kit has Bloodwright and then Playwright. Desktop apps run on a screen in memory, `~/workspace/bin/screen.sh`: pictures, mouse and keyboard, no sound and no GPU. | A web page can be tested fully. For a desktop app say what must be visible in a picture, and what it leaves behind. |
 | **About 370 connectors exist**, such as GitHub, Vercel, Cloudflare, Stripe and Gmail. The user connects each one. Sending, buying and publishing need the user's yes. | List each account the product needs as a dependency `account`. |
-| **Installed by the kit, in the newest version:** Rust with clippy, cargo-nextest and `ohmyrust`, Blood, Python 3.12 with uv and ruff, Node 24, Bun, Clang, SQLite, ffmpeg, Context7, Bloodwright, Playwright, Chromium. `add-tool.sh <name>` adds more from conda-forge, npm, crates.io or PyPI. | Name what else is needed in `Dependencies`. |
+| **Installed by the kit, in the newest version:** Rust with clippy, cargo-nextest and `ohmyrust`, Blood, uv, ruff, Clang, Context7, Bloodwright, Playwright, Chromium. Muse itself has Python 3.12, Node 24, Bun, SQLite and ffmpeg. `add-tool.sh <name>` adds more from conda-forge, and `npm:<name>`, `cargo:<name>` or `uv:<name>` from npm, crates.io or PyPI. | Name what else is needed in `Dependencies`. |
 
 **How a build goes.** Scripts do this, so leave it out of the spec.
 1. **First check:** the computer, GitHub, every dependency installed in an empty project, and one small experiment for each risk. One more agent looks for skills of other people that help with this product, and the builders get the good ones. When it passes, Muse goes on by itself. When it fails, it waits for a new spec.
@@ -66,7 +66,7 @@ For each thing that nobody should write by hand:
 2. Read the documentation of today. Use Context7 when you have it as a connector, or in a shell: `npx -y ctx7 library <name> "<question>"`, then `npx -y ctx7 docs <id> "<question>"`. Otherwise read the README and the release notes in the repository. What you remember is older than the library.
 3. Write down the exact command that installs it, a command that proves it is there, what it is for, and `Else: <second choice>`. Muse takes the second choice by itself when the first does not work.
 4. Make a row in `Risks` for what reading could not settle, with the smallest experiment that would.
-5. For work that few people know by heart, such as payments, look for a skill by the maker of the product and read it. You choose better than Muse does. Name a good one in `Decisions`: `- **Skills:** stripe/ai@stripe-best-practices for pay`. Muse checks it, and looks for others by itself.
+5. For work that few people know by heart, such as payments, look for a skill by the maker of the product and read it. You choose better than Muse does. Name a good one in `Decisions`: `- **Skills:** stripe/ai@stripe-best-practices for 05-pay`, with the exact name of the part. Muse checks it, and looks for others by itself.
 
 6. Write down every website the build will talk to: where each install downloads from, and each service the product or its tests call, such as `api.stripe.com`. They go into the prompt of part 5, because Muse asks the user for each new one.
 
@@ -275,11 +275,11 @@ test("notes from before the restart can be found", async ({ page }) => {
 - A part is what one agent finishes in one sitting: one thing the user can see or call.
 - Wave 1 is one part, `01-base`. The project starts, the shared types and tables exist, and the empty crate, package or folder of every later part is there with its libraries installed and its entry point connected. Later parts then never edit the same file.
 - Parts of one wave need nothing from each other and edit different files. Put up to 6 in a wave, and up to 10 in a large project.
-- Where the code lives: Rust in `rust/crates/<part>/`, Blood in `blood/<part>/`, Python in `python/`, web in `web/src/<part>/`.
+- Where the code lives: Rust in `rust/crates/<part>/`, Blood in `blood/<part>/`, Python in `python/`, web in `web/src/<part>/`. `web/` begins as a Bun package that has no command to start it: name one in `Decisions`, such as `bun run start`, because your tests start the product with it.
 - Write down what two parts share: tables, routes, names, formats. Leave the rest to Muse.
 - Write each rule as "When X, then Y" with real values. Include wrong input, empty data, the same thing twice, and a restart.
 
-**Dependencies** go into one of six places: `rust`, `blood`, `python`, `web`, `computer` (a program, installed with `add-tool.sh`) or `account` (something only the user can do; `Install` says what, `Proof` is a command that shows it is done).
+**Dependencies** go into one of six places: `rust`, `blood`, `python`, `web`, `computer` (a program, installed with `add-tool.sh`) or `account` (something only the user can do; `Install` says what, `Proof` is a command that shows it is done). GitHub installs the languages of the project and the rows `computer`, and nothing else. So name there every program that the product or a test calls, also one that Muse has already, such as ffmpeg.
 
 **Risks** are at most six, the ones that could stop the whole build. Each costs a trial before the build starts.
 
@@ -287,7 +287,9 @@ test("notes from before the restart can be found", async ({ page }) => {
 - Each part has `tests/acceptance/<part>/run.sh`. It starts the real product, uses it from outside, stops it, and ends with 0 only when the part works, however the code looks inside.
 - Test every rule of the part. Look at independent evidence, such as the database or the file, and not only at what the program says about itself.
 - Take a free port with `tools/port.sh` and a folder of its own. Many agents test at the same time. Stay under ten minutes.
-- For a screen, write `*.spec.ts` in the words of Playwright and call `tools/browser.sh` from `run.sh`. Find things by label and role.
+- For a web page, write `*.spec.ts` in the words of Playwright and call `tools/browser.sh` from `run.sh`. Find things by label and role.
+- For a desktop window, call `~/workspace/bin/screen.sh` from `run.sh`, with `export SCREEN_NAME=<part>` so that each test has its own screen: `start`, `run <program>`, `do mousemove 100 45 click 1`, `do type "hello"`, `do key Return`, `shot <file.png>`, `stop`. Check what the app leaves behind, such as its file. Where `screen.sh` is missing, test everything but the window. A window in Rust must draw through `wgpu`, the default of `eframe`, because one that wants OpenGL does not open there.
+- GitHub has none of the user's keys, so no test may need one. For a service behind a key, let the product read its address and its key from the environment, and start a small stand-in for it from `tests/acceptance/lib/`, which writes down what it receives. The real service belongs in the held-back checks.
 - Files that several tests share go into `tests/acceptance/lib/`.
 - A test that passes on an empty project proves nothing.
 - Turn each row of `MISTAKES.md` that says `Claude` into a test of the next spec.
@@ -302,7 +304,7 @@ Change the file until it answers `The spec is complete`. Without one, go through
 ## 5. Hand over
 
 Give the user, in this order:
-1. The file `SPEC.md`, and `held-back-checks.md` to keep for the end.
+1. The file `SPEC.md` for Muse, and `held-back-checks.md` to keep for the end. Say that Muse must not get the second one.
 2. The prompt below, with a short, nice project name of small letters, digits and `-`. It becomes the name of the private repository. When the user speaks another language than Bangla, name that one. Fill in all places in < > from the table `Dependencies`: in step 2 the websites from part 3 that are not in the list of the kit below, in step 5 the rows `computer` as `add-tool.sh` takes them, and the names of the libraries. Leave out a command or a line that stays empty, but keep `websites.sh` even without extra websites.
 3. The settings, only when this is their first project on this Muse.
 
@@ -343,6 +345,7 @@ Leave out the sentence about websites or programs when there are no new ones. Mu
 The report says `Verdict: PASS` or `FAIL`, then what was tried and what was seen.
 - **PASS:** tell the user in two or three lines that Muse is already building, what it replaced if anything, and that they have nothing to do. Check each `Changed:` line: does the user still get what the spec promised?
 - **FAIL:** read `What must change in the spec` and the reports of the trials below it. Explain the cause in simple words. Offer the ways out with your recommendation, talk it through, change the spec, check it, and hand it over with the prompt for a changed spec. Repeat this until it passes.
+- **Only `GitHub` or `This computer` says NO:** the spec is most likely fine. Read what was seen, and let the user ask Muse to repair the cause and to try that row again.
 - **An account is missing:** the spec is fine. Tell the user what to do, and then to write to Muse: "Done. Try it again: `next.py again need-<name of the account> <name of the project>`".
 
 ## 7. Questions from Muse
@@ -354,7 +357,7 @@ The report says `Verdict: PASS` or `FAIL`, then what was tried and what was seen
 
 ## 8. Final review
 
-Do this when the pull request from `build/<name>` into `main` has a green `judge`.
+Do this when Muse says that it is finished. Its pull request from `build/<name>` into `main` has a green `judge`. When `judge` is missing, GitHub did not run the checks, most likely because the free minutes are used up, and Muse ran them itself: say so in your report.
 1. Compare `SPEC.md`, `REVIEW.md` and `tests/acceptance/` in it with what you wrote. Tell the user first when they differ.
 2. Read the line `Not verified:`. Those are the places to test.
 3. Read the change against the spec, one rule at a time. Look for what tests cannot see: a test that checks nothing, a script that only prints, an answer written in by hand to fit a test.
