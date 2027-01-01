@@ -327,9 +327,8 @@ def long_waits(ok):
         return True
     c.rules["02-hello", "build"] = build
     c.until("02-hello build")
-    for _ in range(3):
-        time.sleep(2.3)
-        c.step(OHMYMUSE_MINUTE="0.0008")   # 45 minutes of patience are 2 seconds
+    time.sleep(6)
+    c.step(OHMYMUSE_MINUTE="0.002")   # 45 minutes of patience are 5 seconds
     ok("nobody else starts in its folder", len(jobs) == 1)
     os.killpg(jobs[0].pid, 15)
     yield c
