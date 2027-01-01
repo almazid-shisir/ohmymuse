@@ -1,0 +1,10 @@
+name: deep-research-skill-finder
+version: "1.0.0"
+description: "Find a skill of other people for a product or a kind of work that none of your own skills covers, such as Stripe, Tauri or a browser extension. Read it, or give it to the agents of a part. Use before you work with a method you do not know well."
+triggers:
+  - "find a skill"
+  - "is there a skill for"
+  - "none of my skills covers this"
+exclusions:
+  - "the functions and versions of a library, which find-docs looks up"
+entrypoint: SKILL.md

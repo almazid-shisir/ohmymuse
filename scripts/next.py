@@ -63,7 +63,7 @@ class Agent:
 def read_agents(folder):
     found = []
     for path in folder.glob("*.md"):
-        name = re.fullmatch(r"(.+)-(build|fix|merge|review|verify|trial)-(\d+)", path.stem)
+        name = re.fullmatch(r"(.+)-(build|fix|merge|review|verify|trial|scout)-(\d+)", path.stem)
         if not name:
             continue
         with path.open(encoding="utf-8") as f:
@@ -103,7 +103,7 @@ def at_work(agent, tree):
     if agent.word:
         return False
     began = agent.path.with_suffix(".started").is_file()
-    patience = 15 if not began else 45 if agent.kind in brief.WRITES else 60
+    patience = 15 if not began else 45 if agent.kind in brief.WRITES else 25 if agent.kind == "scout" else 60
     if agent.began < booted():   # the computer was reset, so this agent is most likely gone
         patience = 10
     return time.time() - max(last_sign(agent, tree), booted() if agent.began < booted() else 0) < patience * MINUTE

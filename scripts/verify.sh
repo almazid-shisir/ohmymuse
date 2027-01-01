@@ -20,7 +20,7 @@ done
 [ "$words" -le 2500 ] && ok "$words words in total" || part "$words words in total. Move details into ~/memory/topics/, because every chat pays for them."
 
 echo "Skills and library"
-for s in beast-build find-docs bloodwright ohmyrust; do
+for s in beast-build find-docs deep-research-skill-finder bloodwright ohmyrust; do
   [ -f "$w/custom-skills/$s/SKILL.md" ] && [ -f "$w/custom-skills/$s/skill.yaml" ] && ok "$s" || miss "skill $s"
 done
 [ -f "$w/custom-skills/blood/SKILL.md" ] && ok "blood" || part "the skill blood is missing"

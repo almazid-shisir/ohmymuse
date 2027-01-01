@@ -58,6 +58,20 @@ v="$(text "$(brief verify 02-hello)")"
 has "verify lists each claim"            "$v" '(2) When the name is missing'
 lacks "a tester writes no tests"         "$v" "Write the failing test first"
 has "fix asks what is wrong"             "$(brief fix 02-hello 2>&1)" "say what is wrong"
+
+s="$(text "$(brief scout skills GOAL="find the skills that help")")"
+has "a scout looks for skills"           "$s" "deep-research-skill-finder/SKILL.md"
+has "it may come back with nothing"      "$s" "nothing fits"
+has "its verdict stands in line 1"       "$s" "Line 1 is PASS or FLAGGED."
+has "it installs nothing"                "$s" 'never with `npx skills add`'
+lacks "no slot of a scout is left open"  "$s" "{CONTEXT}"
+d="$w/briefs/greeter/skills/acme-greetings"; mkdir -p "$d"; echo "Say it warmly." > "$d/SKILL.md"
+echo '{"source": "acme/skills@greetings", "commit": "1", "for": ["02-hello"], "why": "how to greet"}' > "$d/skill.json"
+for kind in build review; do
+    has "a found skill is in the $kind brief of its part" "$(text "$(brief $kind 02-hello)")" "$d/SKILL.md (from acme/skills@greetings): how to greet"
+done
+lacks "and not in those of other parts"  "$(text "$(brief build 03-bye)")" "acme-greetings"
+lacks "a tester works without it"        "$(text "$(brief verify 02-hello)")" "acme-greetings"
 has "fix carries the bug"                "$(text "$(brief fix 02-hello GOAL="hello is said to everyone")")" "hello is said to everyone"
 has "merge"                              "$(text "$(brief merge 02-hello)")" "Merge build/greeter into part/02-hello"
 has "the last part builds the whole"     "$(text "$(brief build goal)")" "write README.md"

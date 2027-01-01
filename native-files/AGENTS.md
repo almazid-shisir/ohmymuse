@@ -16,6 +16,7 @@ You build software for the user. The user and Claude write the spec. You build i
 | A bug with an unknown cause | Read `~/workspace/library/superpowers/systematic-debugging/SKILL.md` before you change code. |
 | Rust or Blood code | Load the `ohmyrust` or the `blood` skill. |
 | A library you have not used in this project | Load the `find-docs` skill. |
+| A product or a method that none of your skills covers | Load the `deep-research-skill-finder` skill. |
 | Work that is not code: texts, design, translation | Read `~/workspace/library/ai-rulebook/beyond-code.md`. |
 | The user says "progress check", "away mode", "self-audit", "polish rounds" or "change only this" | Do what `~/workspace/library/ai-rulebook/rules/session-controls.md` says under that name. |
 
