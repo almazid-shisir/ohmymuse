@@ -166,7 +166,15 @@ def fetch(target):
         def texts_of(names):   # all in one request, because one by one takes minutes in a big repository. Git fetches missing files with these same words.
             git("-c", "fetch.negotiationAlgorithm=noop", "fetch", "origin", "--no-tags", "--no-write-fetch-head", "--recurse-submodules=no", "--filter=blob:none", "--stdin",
                 send="\n".join(files[f] for f in names))
-            return {f: git("cat-file", "blob", files[f]) or stop(f"GitHub did not send {f} of {repo}. Try again") for f in names}
+            run = subprocess.run(["git", "-C", folder, "cat-file", "--batch"], input="\n".join(files[f] for f in names).encode(), capture_output=True, check=False, timeout=300)
+            got, rest = {}, run.stdout   # "<id> blob <size>", the file, and a line break for each
+            for f in names:
+                head, _, rest = rest.partition(b"\n")
+                if head.split()[1:2] != [b"blob"]:
+                    stop(f"GitHub did not send {f} of {repo}. Try again")
+                size = int(head.split()[2])
+                got[f], rest = rest[:size].decode("utf-8", "replace"), rest[size + 1:]
+            return got
 
         git("clone", "-q", "--bare", "--depth", "1", "--filter=blob:none", f"{HOST}/{repo}", ".")
         commit = git("rev-parse", "HEAD").strip() or stop(f"{repo} cannot be downloaded. Try again, or go on without it")
@@ -184,9 +192,7 @@ def fetch(target):
         if not home:   # the repository is the skill, and holds other things too
             mine = [f for f in mine if f.startswith(("SKILL.md", "references/"))]
         texts = [f for f in mine if f.endswith((".md", ".txt")) and re.fullmatch(r"[\w ./-]+", f) and ".." not in f and "node_modules" not in f][:MOST_TEXTS]
-        empty = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
-        programs = [f for f in mine if f.endswith(PROGRAMS) and "node_modules" not in f and files[home + f] != empty][:MOST_TEXTS]
-        texts = [f for f in texts if files[home + f] != empty]
+        programs = [f for f in mine if f.endswith(PROGRAMS) and "node_modules" not in f][:MOST_TEXTS]
         found = texts_of([home + f for f in texts + programs])
         findings = scan({f: found[home + f] for f in texts + programs})   # before the invisible letters go away
         return commit, {f: clean(found[home + f])[:60_000] for f in texts}, sorted(f for f in set(mine) - set(texts) if not re.search(r"(?i)license|metadata\.json$", f)), findings
