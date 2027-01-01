@@ -9,6 +9,7 @@ The method is the spike of GSD by Lex Christopherson (library/gsd/spike.md).
 """
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -64,20 +65,18 @@ def need_key(n):
 # ---------------------------------------------------------------- the steps a script can do
 
 def shell(command, cwd, log, minutes=30):
-    """(worked, last lines). Runs with the tools of the kit, one heavy job at a time."""
+    """(worked, last lines). Runs with the tools of the kit, one heavy job at a time. Only its own time counts, and then all of it stops, or it would hold the place."""
     line = f"source {WORK}/bin/rehydrate.sh; set -o pipefail; {command}"
     with log.open("a", encoding="utf-8") as out:
         out.write(f"\n$ {command}\n")
         out.flush()
         start = out.tell()
-        try:
-            run = subprocess.run([str(WORK / "bin/heavy.sh"), "bash", "-c", line], cwd=cwd, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=minutes * 60, check=False)
-            worked = run.returncode == 0
-        except subprocess.TimeoutExpired:
-            out.write(f"\nstopped after {minutes} minutes\n")
-            worked = False
+        run = subprocess.run([str(WORK / "bin/heavy.sh"), "timeout", "-k", "10", str(max(1, int(minutes * 60))), "bash", "-c", line], cwd=cwd, stdout=out, stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL, env={**os.environ, "HEAVY_WAIT": "7200"}, check=False)
+        if why := {124: f"stopped after {minutes} minutes", 137: f"killed, because it needed too much memory or more than {minutes} minutes"}.get(run.returncode):
+            out.write(f"\n{why}\n")
     text = log.read_bytes()[start:].decode("utf-8", errors="replace").strip()
-    return worked, " ".join(text.split("\n")[-3:])[-240:].strip()
+    return run.returncode == 0, " ".join(text.split("\n")[-3:])[-240:].strip()
 
 
 def try_needs(top):
@@ -198,6 +197,10 @@ def questions(b, found):
 def forget(b, name):
     """Try one row again, after the user answered or did something about it. The short names work too: risk-1, need-stripe."""
     names = {x: risk_name(r) for r in b.spec.risks for x in (f"risk-{r.number}", risk_name(r))} | dict.fromkeys(("skills", scout_name(b)), scout_name(b))
+    names |= {"github": "the row GitHub", "computer": "the row This computer"}   # both fail for reasons outside the spec, so the same spec gets a second chance
+    if name == "github":
+        for f in Results(b.top).folder.glob("github-*.json"):
+            f.unlink()
     for n in b.spec.needs:
         names |= dict.fromkeys((f"need-{slug(n.name)}", need_name(n)), need_name(n))
         if names.get(name) == need_name(n):
@@ -266,7 +269,8 @@ def copy(b):
 
 def failed(b):
     return (f"{b.name}: the first check FAILED, so nothing new is built.\nFOR THE USER: tell them in a few lines what does not work, and give them {copy(b)} for Claude.\n"
-            f"When they come back with a new SPEC.md: ~/workspace/bin/new-project.sh {b.name} --spec <file>, then ~/workspace/bin/next.py {b.name}")
+            f"When they come back with a new SPEC.md: ~/workspace/bin/new-project.sh {b.name} --spec <file>, then ~/workspace/bin/next.py {b.name}\n"
+            f"When only `GitHub` or `This computer` says NO, the spec is fine. Find the cause and repair it yourself, then: ~/workspace/bin/next.py again github {b.name} (or computer)")
 
 
 def report(b, key, results, found, gate, answers):
@@ -278,9 +282,11 @@ def report(b, key, results, found, gate, answers):
         if not ok:
             wrong.append(f"- **{what}:** {fix or seen}")
     here = computer(results)
-    row("This computer", here["ok"], here["seen"])
+    row("This computer", here["ok"], here["seen"], f"the spec is fine. {here['seen']}. When it is repaired: `next.py again computer {b.name}`")
     row("The spec", True, f"{len(b.spec.parts) - 1} parts in {b.spec.parts[-1].wave - 1} waves, and a test for each")
-    row("GitHub", gate["ok"], gate["seen"])
+    row("GitHub", gate["ok"], gate["seen"], f"no part is built yet, so the spec is most likely fine. {gate['seen']}. When the log shows a download that failed: `next.py again github {b.name}`")
+    if not gate["ok"]:   # Claude cannot open the link of a private repository
+        pages += ["", "### GitHub", "", "The end of its log:", "", "~~~~", *Path(gate["log"]).read_text(encoding="utf-8", errors="replace").splitlines()[-60:], "~~~~"]
     solved = {}
     for name, (title, agent) in answers.items():
         text = agent.report.read_text(encoding="utf-8", errors="replace").strip() if agent.word else ""

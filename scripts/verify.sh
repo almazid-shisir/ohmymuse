@@ -45,7 +45,8 @@ for t in cargo uv; do
   case "$(readlink -f "$p")" in "$(readlink -f "$HOME")"/*) ;; *) part "$t runs from $p, which a reset can wipe" ;; esac
 done
 for t in clang blood sccache cargo-nextest ctx7 bloodwright blood-browser playwright chromium; do
-  if v="$(timeout 20 "$t" --version 2>&1)"; then has "$t" "$(number "$v")"; else part "$t does not run"; fi
+  p="$t"; [ "$t" != chromium ] || p="$w/bin/chromium"   # the one that the tests use. This computer can have another one of its own
+  if v="$(timeout 20 "$p" --version 2>&1)"; then has "$t" "$(number "$v")"; else part "$t does not run"; fi
 done
 [ ! -d "$w/.ohmymuse" ] || cp "$versions" "$w/.ohmymuse/versions"; rm -f "$versions"
 if [ -d /opt/hatch/bin ]; then

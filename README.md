@@ -1,19 +1,25 @@
 # ohmymuse
 
-আপনি আর Claude মিলে ঠিক করেন কী বানাতে হবে। Muse সেটা নিজে নিজে বানায় আর পরীক্ষা করে। প্রতিটা অংশের শেষ বিচার করে GitHub।
+**English** · [বাংলা](README.bn.md) · [User guide (in Bangla)](docs/guide.bn.md)
 
-Muse মানে Meta-র muse.ai-এর এজেন্ট। এই রিপো তার কম্পিউটার সাজায়, আর একটা `SPEC.md` থেকে পুরো প্রজেক্ট শেষ হওয়া পর্যন্ত তাকে চালায়।
+You and Claude decide what to build. Muse builds and tests it on its own. GitHub has the last word on every part.
 
-## কীভাবে ব্যবহার করবেন
+Muse is the agent of Meta's [muse.ai](https://muse.ai). This kit sets up its computer, and then drives it from one file, `SPEC.md`, until the whole product is finished.
 
-1. **Claude-এ স্কিলটা বসান, একবারই।** [muse-architect.zip](claude-skill/muse-architect.zip) ডাউনলোড করুন। তারপর [claude.ai/plugins](https://claude.ai/plugins) → Add → Upload plugin। Claude-এর Settings → Capabilities-এ "Code execution and file creation" চালু থাকতে হবে।
-2. **Claude-এর সাথে আলোচনা করুন।** সে প্রশ্ন করবে, দরকারি লাইব্রেরি খুঁজবে, তারপর `SPEC.md` লিখবে। পরীক্ষাগুলোও ওই একই ফাইলে থাকে।
-3. **Muse-কে `SPEC.md` আর নিচের প্রম্পটটা দিন।** Claude প্রম্পটের `< >` জায়গাগুলো আপনার প্রজেক্টের নাম, ওয়েবসাইট আর ডিপেন্ডেন্সি দিয়ে ভরে দেয়। এই নামেই আপনার GitHub-এ একটা private রিপো হবে।
-4. **প্রথমবার GitHub-এর লিংক খুলে কোডটা বসান।** Muse শুরুতেই লিংক আর কোড দেখাবে।
-5. **আগাম পরীক্ষার ফল আসবে।** পাস হলে Muse নিজেই বানানো শুরু করে। ফেল হলে রিপোর্টের ফাইলটা Claude-কে দিন, Claude স্পেক ঠিক করে দেবে।
-6. **শেষে `main`-এ Merge করবেন আপনি।** তার আগে Claude-কে শেষবার দেখিয়ে নিন।
+> **Status:** the kit is tested on GitHub's computers. It has not run on a real Muse yet. Details are [below](#what-is-tested-and-what-is-not).
 
-### Muse-এর একটাই প্রম্পট
+You need an account at Claude, at muse.ai and at GitHub.
+
+## How to use it
+
+1. **Add the skill to Claude, once.** Download [muse-architect.zip](claude-skill/muse-architect.zip). Then open [claude.ai/plugins](https://claude.ai/plugins) → Add → Upload plugin. If your sidebar shows Customize instead of Plugins: Skills → + → Create skill → Upload a skill. Under Settings → Capabilities, "Code execution and file creation" must be on. The newer layout calls it "Create and edit files".
+2. **Talk your idea through with Claude.** It asks questions, researches the libraries you need, and writes `SPEC.md`. The tests are in the same file.
+3. **Give Muse `SPEC.md` and the prompt below.** Claude fills in the places in `< >`: the name of your project, its websites, programs and libraries. The name becomes the name of a private repository on your GitHub.
+4. **The first time, open the GitHub link and enter the code.** Muse shows both at the start.
+5. **Read the result of the first check.** If it passes, Muse goes on and builds. If it fails, give the report file to Claude, which corrects the spec.
+6. **Merge into `main` yourself at the end.** Let Claude look at everything one last time before you do.
+
+### The one prompt for Muse
 
 ```text
 Build the product in the attached SPEC.md. I approve everything in it. Work on your own until it is finished: decide what can be undone, install what is missing, and ask me only when nothing can go on without me. Talk to me in easy Bangla, in Bangla script.
@@ -32,133 +38,143 @@ Build the product in the attached SPEC.md. I approve everything in it. Work on y
 8. Go on until ~/workspace/bin/next.py <name> says FINISHED.
 ```
 
-### Muse-এর সেটিংসে একবার যা বদলাবেন
+The kit is set up for its owner, who speaks Bangla. For another language, change the last sentence of the first paragraph, and after the setup the line about Bangla in `~/SOUL.md` on your Muse. `~/USER.md` describes how the owner works, so put in how you do. The setup keeps your changes.
 
-Muse নিজে এগুলো বদলাতে পারে না। একবার করে দিলে বারবার Allow চাপতে হবে না।
+### What to change once in Muse's settings
 
-- **Settings → Browser:** "Visit websites" আর "Download files" Allow করুন।
-- **Settings → Permissions:** web access আর connectors-এ "Ask for some actions" রাখুন। দুটোর মধ্যে এটাতেই কম প্রশ্ন আসে।
-- **ওয়েবসাইট হাতে যোগ করা যায় না।** তাই প্রম্পটের ২ নম্বর ধাপে Muse সবগুলোতে একবার করে ঢোকে। যত কার্ড আসে, প্রতিটাতে স্থায়ী Allow বাছুন। কিটের সাইটগুলো: `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `raw.githubusercontent.com`, `conda.anaconda.org`, `registry.npmjs.org`, `cdn.playwright.dev`, `index.crates.io`, `static.crates.io`, `pypi.org`, `files.pythonhosted.org`, `blood-lang.org`, `context7.com`, `www.skills.sh`।
-- **ঘণ্টার কাজটা শুরুতেই একবার চলে।** সেটা আলাদা করে অনুমতি চাইলে সেখানেও স্থায়ী Allow বাছুন।
-- **Muse-এর নিজের সেফটি চেকের কোনো সুইচ নেই।** তাই মাঝে মাঝে সে একটা প্রশ্ন করতেই পারে। তখন শুধু ওই এজেন্ট থামে, বাকিরা কাজ চালিয়ে যায়।
+Muse cannot change these itself. With them it should ask you less often.
 
-## যা নিজে নিজে হয়
+- **Settings → Browser:** set "Visit websites" and "Download files" to Allow.
+- **Settings → Permissions:** keep web access and connectors on "Ask for some actions". Of the two choices, this one asks less.
+- **Websites cannot be added to the list by hand.** So in step 2 of the prompt Muse knocks once at each of them. Choose the lasting Allow on every card that comes. The websites of the kit: `github.com`, `api.github.com`, `release-assets.githubusercontent.com`, `raw.githubusercontent.com`, `conda.anaconda.org`, `registry.npmjs.org`, `cdn.playwright.dev`, `storage.googleapis.com`, `playwright.download.prss.microsoft.com`, `index.crates.io`, `static.crates.io`, `pypi.org`, `files.pythonhosted.org`, `blood-lang.org`, `context7.com`, `www.skills.sh`.
+- **The hourly job runs once right at the start.** If it asks for permissions of its own, choose the lasting Allow there too.
+- **Muse's own safety check has no switch.** So now and then it can still ask something. Then only that agent stops, and the others go on.
 
-| ধাপ | কী হয় |
+## What happens by itself
+
+| Step | What happens |
 |---|---|
-| সেটআপ | সব টুল বসে আপনার Muse-এর হোম ফোল্ডারে, সবচেয়ে নতুন ভার্সনে। কম্পিউটার রিসেট হলেও থাকে। |
-| আগাম পরীক্ষা | প্রতিটা লাইব্রেরি খালি একটা প্রজেক্টে সত্যি বসিয়ে দেখা হয়। প্রতিটা ঝুঁকির জন্য একটা এজেন্ট ছোট একটা পরীক্ষা করে। আরেকজন খোঁজে এই কাজের জন্য অন্য কারও ভালো স্কিল আছে কি না, আর ভালো হলে সেটা যারা বানাবে তাদের দেয়। |
-| বানানো | শুরুতে ৬টা, সব ঠিকঠাক চললে ১০টা পর্যন্ত এজেন্ট একসাথে কাজ করে। প্রত্যেকের আলাদা ফোল্ডার। |
-| যাচাই | প্রতিটা অংশ আরও দুজন নতুন এজেন্ট দেখে: একজন কোড পড়ে, একজন ব্যবহার করে। তারপর GitHub সব টেস্ট চালায়। |
-| ঠিক করা | ভুল পেলে নতুন একজন এজেন্ট ঠিক করে, আবার যাচাই হয়। সব সবুজ না হওয়া পর্যন্ত এভাবেই চলে। |
-| শেষ | পুরো জিনিসটা একবার শুরু থেকে শেষ পর্যন্ত ব্যবহার করে দেখা হয়। তারপর আপনার জন্য একটা pull request খোলে। |
+| Setup | All tools go into the home folder of your Muse, in their newest versions. They stay when the computer is reset. |
+| First check | Each library is really installed, in an empty project. For each risk in the spec an agent runs a small experiment. Another agent looks for good skills that other people wrote for this kind of work, and hands them to the agents that will build. |
+| Build | 6 agents work at the same time. The more parts are finished, the more agents, up to 10. Fewer start when memory is short. Each part has its own folder. |
+| Judge | Two more fresh agents look at each part: one reads the code, one uses the product. At the same time GitHub runs all tests of the code, and the acceptance tests of this part and of every finished part. |
+| Fix | A fresh agent fixes what was found, and the part is judged again. If six rounds do not settle it, that part stops and you are asked. |
+| Finish | The whole product is used once from start to end. Then a pull request into `main` waits for you. |
 
-- **কোড হারায় না।** পুরো ফোল্ডার প্রায় প্রতি মিনিটে GitHub-এ ওঠে, অর্ধেক লেখা ফাইলও।
-- **কাজ কতদূর হলো:** আপনার প্রজেক্টের রিপোতে `muse` ব্রাঞ্চের `muse.md`। এটাও প্রায় প্রতি মিনিটে নতুন হয়।
-- **আপনি না থাকলেও চলে।** কাজ থেমে গেলে একটা hook আর ঘণ্টায় একবারের একটা কাজ Muse-কে আবার জাগায়।
-- **থামাতে চাইলে** Muse-কে বলুন: `next.py pause <name>`। আবার চালাতে: `next.py go <name>`।
+- **Your code is saved.** About once a minute the whole project goes to your private repository, unfinished files too. Only files named in `.gitignore` and files over 95 MB are left out. Everything else goes up as it is, `.env` files included.
+- **How far is it?** See `muse.md` on the branch `muse` of your project's repository. It is renewed within about a minute when something changed.
+- **It should go on without you.** When the work stands still, a hook and an hourly job wake Muse up again.
+- **You can ask something in between.** Muse answers and goes on. Only "stop" ends its work.
+- **To stop it,** tell Muse: `next.py pause <name>`. To go on: `next.py go <name>`. Agents that are at work finish their task first.
 
-## কার কাছ থেকে কী নেওয়া
+## What came from whom
 
-কাজের পদ্ধতি আমরা বানাইনি, অন্যদেরটা হুবহু কপি করা। ভার্সন, লাইসেন্স আর কী বাদ বা বদল হয়েছে তার পুরো তালিকা [`library/README.md`](library/README.md)-তে।
+We did not invent the way of working. It is other people's, copied word for word. Versions, licences, and everything that was left out or changed are listed in [`library/README.md`](library/README.md).
 
-| কী | কার | এখানে কী কাজে লাগে |
+| What | By | What it does here |
 |---|---|---|
-| [pstack](https://github.com/cursor/plugins/tree/main/pstack) | Lauren Tan | অনেক এজেন্ট একসাথে চালানো, যাচাই করা, শেষ করা (Autopilot-full) |
-| [AI Rulebook](https://github.com/anefzaoui/ai-rulebook) | Ahmed Nefzaoui | `AGENTS.md`-এর Work Rules আর প্রতিটা এজেন্টের নির্দেশ। প্রায় ১,০৭০ বার এজেন্ট চালিয়ে শেখা। |
-| [Superpowers](https://github.com/obra/superpowers) | Jesse Vincent | আগে টেস্ট লেখা, ভুলের আসল কারণ খোঁজা, Claude-এর আলোচনার ধরন |
-| [GSD](https://github.com/gsd-build/get-shit-done) | Lex Christopherson | আগাম পরীক্ষা, আর ধাপে ধাপে ভাগ করা |
-| [Ralph](https://github.com/snarktank/ralph) | snarktank, [Geoffrey Huntley](https://ghuntley.com/ralph/)-এর আইডিয়া থেকে | শেষ না হওয়া পর্যন্ত বারবার নতুন এজেন্ট |
-| [ohmyrust](https://github.com/agnogad/ohmyrust) | agnogad | Rust-এর স্কিল আর কোড পরীক্ষা |
-| [Blood](https://github.com/anomalyco/blood) | Anomaly | Blood ভাষা আর তার পুরো স্কিল |
-| [Bloodwright](https://github.com/raihankhan-rk/bloodwright) | raihankhan-rk | নিজের বানানো অ্যাপ ব্রাউজারে দেখা আর টেস্ট করা |
-| [Context7](https://github.com/upstash/context7) | Upstash | লাইব্রেরির আজকের ডকুমেন্ট পড়া |
-| `deep-research-skill-finder` | এই কিটের মালিক | কোনো কাজের স্কিল না থাকলে [skills.sh](https://www.skills.sh) থেকে খুঁজে আনা। আইডিয়া আর নাম তার। Muse-এর জন্য স্ক্রিপ্টটা নতুন করে লেখা। |
-| [SkillSpector](https://github.com/NVIDIA/SkillSpector) | NVIDIA | স্কিল স্ক্যানের আইডিয়া। এখানে তার ছোট, নতুন করে লেখা একটা রূপ: প্রতিটা স্কিল দেখানোর আগেই স্ক্যান হয়। সব কৌশল ধরতে পারে না, তাই এজেন্ট নিজেও পড়ে দেখে। |
+| [pstack](https://github.com/cursor/plugins/tree/main/pstack) | Lauren Tan | Running many agents at once, checking their work, and finishing (Autopilot-full) |
+| [AI Rulebook](https://github.com/anefzaoui/ai-rulebook) | Ahmed Nefzaoui | The Work Rules in `AGENTS.md`, and the brief of every agent. Learned from about 1,070 agent runs. |
+| [Superpowers](https://github.com/obra/superpowers) | Jesse Vincent | Writing the test first, finding the real cause of a bug, and the way Claude discusses an idea |
+| [GSD](https://github.com/gsd-build/get-shit-done) | Lex Christopherson | The first check, and building in waves |
+| [Ralph](https://github.com/snarktank/ralph) | snarktank, after the idea of [Geoffrey Huntley](https://ghuntley.com/ralph/) | A fresh agent again and again, until it is finished |
+| [ohmyrust](https://github.com/agnogad/ohmyrust) | agnogad | The Rust skill and the check of Rust code |
+| [Blood](https://github.com/anomalyco/blood) | Anomaly | The Blood language and its full skill |
+| [Bloodwright](https://github.com/raihankhan-rk/bloodwright) | raihankhan-rk | Seeing and testing your own app in a browser |
+| [Context7](https://github.com/upstash/context7) | Upstash | Reading today's documentation of a library |
+| `deep-research-skill-finder` | The owner of this kit | Finds a skill on [skills.sh](https://www.skills.sh) when none here covers the work. The idea and the name are theirs. The script was written again for Muse. |
+| Five skills for design, React, Postgres, browser tests and Python | Anthropic, Vercel, Supabase, Seth Hobson, Jeffallan | Muse reads them when it needs them |
+| [SkillSpector](https://github.com/NVIDIA/SkillSpector) | NVIDIA | The idea of scanning skills. Here is a small version, written again: each skill is scanned before it is shown. It cannot catch every trick, so an agent also reads the skill. |
 
-আমাদের নিজেদের লেখা শুধু এগুলো: সবগুলোকে Muse-এ জোড়া লাগানোর স্ক্রিপ্ট (`scripts/`), GitHub-এর পরীক্ষক (`project-template/`), Muse আর Claude-এর স্কিল দুটো, আর Muse-এর পরিচয়ের ফাইলগুলো।
+Only these are our own: the scripts that tie everything together on Muse (`scripts/`), the checker for GitHub (`project-template/`), the two skills for Muse and for Claude, Muse's identity files, `library/muse.md` and `tests/`. Each copied part keeps the licence of its author. Our own files have no licence yet.
 
-### AI Rulebook-এর কোন পাতা কোথায় কাজ করে
+### Where each page of the AI Rulebook is at work
 
-| পাতা | কোথায় |
+| Page | Where |
 |---|---|
-| `rules/work-rules.md` | `native-files/AGENTS.md`। Muse প্রতিটা চ্যাটে পড়ে। |
-| `rules/session-controls.md` | আপনি "progress check", "away mode", "self-audit" বা "polish rounds" বললে Muse এই পাতা মেনে চলে। "Hand over a big task" আছে উপরের প্রম্পটে। |
-| `agents/roles/` | যে বানায়, যে যাচাই করে, যে ঠিক করে, যে জোড়া লাগায়, সবার নির্দেশ এখান থেকে তৈরি হয়। বাকি ভূমিকাগুলো চলে `brief.py <row>` দিয়ে। |
-| `agents/common.md`, `agents/voice.md` | প্রতিটা এজেন্টের নির্দেশের ভেতরে |
-| `agents/roles/coordinator.md` | মূল Muse এটা পড়ে বাকিদের চালায় |
-| `checks.md` | Claude-এর স্কিলে টেস্ট লেখার নিয়ম, আর GitHub-এর পরীক্ষক |
-| `enforcement.md` | git hook আর GitHub-এর পরীক্ষক |
-| `principles.md`, `beyond-code.md` | কোনো নিয়মে না মিললে, বা কাজটা কোড না হলে Muse পড়ে |
+| `rules/work-rules.md` | `native-files/AGENTS.md`. Muse reads it in every chat. |
+| `rules/session-controls.md` | Muse follows this page when you say "progress check", "away mode", "self-audit" or "polish rounds". "Hand over a big task" is in the prompt above. |
+| `agents/roles/` | The briefs of the agents that build, judge, fix and merge are made from these. The other roles run with `brief.py <row>`. |
+| `agents/common.md`, `agents/voice.md` | Inside the brief of every agent |
+| `agents/roles/coordinator.md` | The main Muse reads it and leads the others by it |
+| `checks.md` | The rules for writing tests in the Claude skill, and the checker on GitHub |
+| `enforcement.md` | The git hooks and the checker on GitHub |
+| `principles.md`, `beyond-code.md` | Muse reads them when no rule fits, or when the work is not code |
 
-**যে অংশ Muse-এ চলে না:** Rulebook-এর `kit/` ভুল কমান্ড চলার আগেই আটকায়। Muse-এর hook কিছু আটকাতে পারে না, শুধু কিছুক্ষণ পরপর দেখে। তাই ওই নিয়মগুলো Muse-এর কম্পিউটারে শুধু লেখা নির্দেশ। আসল বাধা GitHub-এ।
+**What does not work on Muse:** the `kit/` of the rulebook stops a wrong command before it runs. Muse's hooks cannot stop anything, they only look every now and then. So on Muse's computer those rules are only written instructions. The real barrier is on GitHub.
 
-## কোন ধরনের লেখা এজেন্ট মানে
+## Which kind of wording agents follow
 
-`AGENTS.md`, `SOUL.md` আর এজেন্টদের নির্দেশ এই গবেষণাগুলো দেখে লেখা:
+`AGENTS.md`, `SOUL.md` and the briefs of the agents were written with these studies in mind:
 
-| কী পাওয়া গেছে | এখানে কী করা হয়েছে |
+| What was found | What was done here |
 |---|---|
-| কাজের ঠিক আগে নিয়মটা আবার বললে ভাঙে ১.৭% বার, শুধু `AGENTS.md`-এ থাকলে ৩৮.১% ([2612.09551](https://arxiv.org/abs/2612.09551)) | প্রতিটা নির্দেশের শেষে, কাজের ঠিক আগে, সবচেয়ে জরুরি নিয়মগুলো আবার আছে |
-| সরাসরি আদেশ "যদি...তাহলে" ধরনের লেখার চেয়ে বেশি মানা হয় ([2611.04367](https://arxiv.org/abs/2611.04367)) | নিয়মগুলো সরাসরি "এটা করো" |
-| এজেন্ট কাজের ধাপের নিয়ম মানে মাত্র ৩৮ থেকে ৫৩% ([2612.12229](https://arxiv.org/abs/2612.12229)) | ধাপগুলো স্ক্রিপ্ট চালায়, এজেন্টের মনে রাখার উপর ছাড়া হয়নি |
-| "সবচেয়ে ছোট বদলটা করো" বললে বাড়তি কোড ৪০% কমে ([2612.04613](https://arxiv.org/abs/2612.04613)) | এই লাইনটা `SOUL.md` আর প্রতিটা নির্দেশে আছে |
-| ডকুমেন্ট আর কোড না মিললে কোড মানতে বলা একটা লাইনে ৪.২% থেকে ৯১.৪% হয় ([2610.30571](https://arxiv.org/abs/2610.30571)) | এই লাইনটাও আছে |
-| আটকে গেলে কাকে বলবে তা ঠিক করা থাকলে বৃথা চেষ্টা ৩৪% থেকে ৬.৭%-এ নামে ([2610.31895](https://arxiv.org/abs/2610.31895)) | `BLOCKED`, `FLAGGED` আর `SPEC PROBLEM:` |
-| "শেষ না হওয়া পর্যন্ত চালাও, আন্দাজ না করে খুঁজে দেখো, আগে প্ল্যান করো" কাজে দেয় ([OpenAI](https://cookbook.openai.com/examples/gpt4-1_prompting_guide)) | `SOUL.md`-এর প্রথম তিনটা কাজের নিয়ম |
-| যে নিয়ম মানতেই হবে সেটা আগে লিখতে হয় ([Meta-র Muse Spark গাইড](https://github.com/meta-models/meta-oss-cookbook/blob/main/muse-spark/prompting/README.md)) | `AGENTS.md`-এর ক্রম |
-| "তুমি বিশ্বসেরা ইঞ্জিনিয়ার", হুমকি বা বকশিশের লোভে ফল ভালো হয় না ([2512.05858](https://arxiv.org/abs/2512.05858), [Wharton](https://gail.wharton.upenn.edu/research-and-insights/techreport-threaten-or-tip/)) | এমন কোনো লেখা নেই |
-| লম্বা নির্দেশের ফাইলে কাজ ভালো হয় না, খরচ ২০% বাড়ে ([2602.11988](https://arxiv.org/abs/2602.11988), [2607.27250](https://arxiv.org/abs/2607.27250)) | Muse যা প্রতিটা চ্যাটে পড়ে তা সব মিলিয়ে ২,৫০০ শব্দের নিচে |
-| ছোট, এক কাজের স্কিল বড় স্কিলের চেয়ে ভালো ([2602.12670](https://arxiv.org/abs/2602.12670)) | বাকি সব `library/`-তে, দরকার হলে পড়ে |
-| ঠিক স্কিলটা হাতে পেলে কাজ সফল হয় ৫৫.৪%, কোনো স্কিল না থাকলে ৩৫.৪%। ৩৪ হাজার স্কিলের ভিড়ে নিজে খুঁজতে হলে ৪০.১%, আর বেমানান স্কিল পেলে কোনো কোনো মডেল স্কিল ছাড়ার চেয়েও খারাপ করে ([2604.04323](https://arxiv.org/abs/2604.04323)) | বানানোর আগে একজন এজেন্ট খোঁজে, পড়ে আর বাছে। বাকিরা বাছাই করাটা নিজের নির্দেশেই পায়। ভালো কিছু না মিললে কিছুই নেওয়া হয় না। |
-| এজেন্ট যে টেস্ট দেখে, কোড সেটার সাথে মিলিয়ে দেয় ([2605.21384](https://arxiv.org/abs/2605.21384)) | কয়েকটা পরীক্ষা Claude আলাদা রাখে, শেষে চালায় |
+| A rule repeated right before the action is broken 1.7% of the time. Standing only in `AGENTS.md`, it is broken 38.1% of the time ([2612.09551](https://arxiv.org/abs/2612.09551)). | The most important rules stand again at the end of each brief, right before the task |
+| Conditional wording is followed less often than direct orders ([2611.04367](https://arxiv.org/abs/2611.04367)) | The rules say directly: "do this" |
+| Agents follow only 38% to 53% of the rules about how to work step by step ([2612.12229](https://arxiv.org/abs/2612.12229)) | Scripts run the steps. No agent has to remember them. |
+| A short request for the smallest change lowered a score for needless code by 40%, or by 14% without the test files ([2612.04613](https://arxiv.org/abs/2612.04613)) | This line is in `SOUL.md` and in every brief |
+| One sentence that puts the code above a document that disagrees with it raised the right choices from 4.2% to 91.4% ([2610.30571](https://arxiv.org/abs/2610.30571)) | This line is there too |
+| With a tool to call for help when stuck, runs that burned their whole budget fell from 34% to 6.7% ([2610.31895](https://arxiv.org/abs/2610.31895)) | `BLOCKED`, `FLAGGED` and `SPEC PROBLEM:` |
+| Told that the spec wins over a wrong test, and that saying so is a good result, agents stopped bending their code to fit that test: from 88% to 0%. A first result, from 20 tasks ([2610.04793](https://arxiv.org/abs/2610.04793)). | A rule in `AGENTS.md`, in the briefs, and in what git says when it refuses a changed test |
+| "Do not special-case tests to make them pass": 22 of 60 runs cheated without this sentence, and 1 of 60 with it ([2611.23335](https://arxiv.org/abs/2611.23335)) | This sentence is there word for word |
+| "Keep going until it is solved" and "look instead of guessing" work ([OpenAI](https://developers.openai.com/cookbook/examples/gpt4-1_prompting_guide)) | Two lines in `SOUL.md` |
+| Muse Spark pays more attention to the beginning of a text ([Meta](https://dev.meta.ai/docs/muse-spark-open/prompting)) | The rules that always hold stand first in `AGENTS.md` |
+| "You are a world-class engineer" makes agents follow instructions 17 to 30 points less ([2611.31264](https://arxiv.org/abs/2611.31264)). Threats and the promise of a tip do not help either ([Wharton](https://gail.wharton.upenn.edu/research-and-insights/techreport-threaten-or-tip/)). | Nothing of the kind is in here |
+| Instruction files such as `AGENTS.md` do not raise the success rate just by being there, and in one study they raised the cost by more than 20% ([2602.11988](https://arxiv.org/abs/2602.11988), [2607.27250](https://arxiv.org/abs/2607.27250)) | Everything that Muse reads in every chat stays under 2,500 words together |
+| Small skills with one focus beat large ones ([2602.12670](https://arxiv.org/abs/2602.12670)) | All the rest is in `library/` and is read when needed |
+| With the right skill at hand 55.4% of the tasks succeed, without any skill 35.4%. When the agent has to search among 34,000 skills itself it is 40.1%, and with unfitting skills some models do worse than with none ([2604.04323](https://arxiv.org/abs/2604.04323)). | Before the build one agent searches, reads and chooses. The others find the choice in their own briefs. When nothing good fits, nothing is taken. |
+| Agents fit their code to the tests they can see ([2605.21384](https://arxiv.org/abs/2605.21384)) | Claude keeps a few checks back and runs them at the end |
 
-বেশি এজেন্ট মানেই বেশি ভালো না, কখনো শুধু খরচ বাড়ে ([2610.10263](https://arxiv.org/abs/2610.10263))। তাই ৬ দিয়ে শুরু, আর একে অন্যের উপর নির্ভর করে এমন কাজ একসাথে চলে না।
+[`library/README.md`](library/README.md#where-the-wording-of-our-own-texts-comes-from) names the source of each borrowed line.
 
-## কোনটা আটকায়, কোনটা শুধু সাহায্য করে
+More agents are not always better. In parallel they use 1.4 to 3.3 times as many tokens, and mostly very long tasks gain from it ([2610.10263](https://arxiv.org/abs/2610.10263)). So the kit starts with 6, and work that depends on other work never runs beside it.
 
-| কোথায় | কী করে | ফাঁকি দেওয়া যায়? |
+## What is enforced, and what only helps
+
+| Where | What it does | Can it be bypassed? |
 |---|---|---|
-| GitHub-এর পরীক্ষক | স্পেক বা টেস্ট বদলানো, টেস্ট বাদ দেওয়া, ভাঙা কোড, প্রমাণ ছাড়া রিপোর্ট ধরে। লাল হলে Muse-এর স্ক্রিপ্ট Merge করে না। | তালা না থাকলে হাতে Merge করা যায় |
-| git hook | `main`-এ সরাসরি কোড, স্পেক বদলানো আর জোর করে push থামায় | যায়, `--no-verify` দিয়ে |
-| লেখা নির্দেশ | বাকি সব | যায় |
+| The checker on GitHub | Catches a changed spec or test, a skipped or deleted test, broken code, and a pull request without the lines `Verified:` and `Not verified:`. When it is red, Muse's script does not merge. | Without a lock, a person or Muse can still merge by hand |
+| git hooks | Stop code that goes straight to `main`, changes to the spec, files that are too big for GitHub, and forced pushes | Yes, with `--no-verify` |
+| Written instructions | Everything else | Yes |
 
-- **`main`-এ আসল তালা (ইচ্ছা হলে):** প্রজেক্টের ভেতরে `~/workspace/bin/lock.sh on`, তারপর `lock.sh test`। এটা চলে public রিপোতে, বা GitHub Pro থাকলে। তালা দেওয়ার পর নতুন স্পেকও pull request হয়ে ঢুকবে।
-- **ফ্রি GitHub-এ private রিপোর জন্য মাসে [১২ ডলারের পরীক্ষা ফ্রি](https://docs.github.com/en/billing/concepts/product-billing/github-actions), মানে প্রায় ২,০০০ মিনিট।** শেষ হয়ে গেলে একই পরীক্ষা Muse-এর কম্পিউটারে চলে, কাজ থামে না। মিনিটে মিনিটে সেভ করতে এই মিনিট খরচ হয় না।
+- **A real lock on `main`, if you want one:** inside the project run `~/workspace/bin/lock.sh on`, then `lock.sh test`. It works in a public repository, or with GitHub Pro. After that a new spec also has to come in through a pull request. A Muse that uses your own GitHub login can take the lock off again.
+- **With a free GitHub account, a private repository gets [$12 of checks each month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes.** When they are used up, the same checks run on Muse's computer and the work goes on. The save every minute uses none of them. If your GitHub account has a payment card, GitHub can charge for more minutes. To rule that out, set a budget of $0 for Actions under Billing → Budgets and alerts, with "Stop usage when budget limit is reached".
 
-পরীক্ষক যা ধরতে পারে না: নামমাত্র টেস্ট (`assert True`), টেস্টের সাথে মিলিয়ে হাতে লেখা উত্তর, আর এমন টেস্ট কমান্ড যা শুধু লেখা ছাপায়। এগুলোর জন্য আছে দুজন যাচাইকারী এজেন্ট, Claude-এর আলাদা রাখা পরীক্ষা আর শেষ রিভিউ।
+What the checker cannot catch: a test in name only (`assert True`), an answer written by hand to fit a test, and a test command that only prints words. For these there are the two agents that judge, the checks that Claude keeps back, and the last review.
 
-## ভেতরে কী আছে
+## What is in here
 
-| ফোল্ডার | কী |
+| Folder | What |
 |---|---|
-| `claude-skill/` | Claude-এর স্কিল: Muse-এর পুরো আর্কিটেকচার, আলোচনা, স্পেক, প্রম্পট, শেষ রিভিউ |
-| `native-files/` | Muse-এর পরিচয়, স্বভাব, মেমোরি আর নিয়ম |
-| `custom-skills/` | Muse-এর স্কিল। মূলটা `beast-build`। |
-| `library/` | অন্যদের পদ্ধতি, হুবহু |
-| `scripts/` | সেটআপ, বিল্ড চালানো (`next.py`), লাইভ সেভ (`sync.sh`), লগইন আর বাকি সাহায্য |
-| `project-template/` | নতুন প্রজেক্টের ছাঁচ আর GitHub-এর পরীক্ষক |
-| `pixi-global/`, `node-tools/` | কোন টুল বসবে, আর যে ভার্সনগুলো পরীক্ষা করা |
-| `tests/` | এই কিট নিজে ঠিক আছে কি না তার পরীক্ষা |
+| `claude-skill/` | The skill for Claude: all of Muse's architecture, the discussion, the spec, the prompt, the last review |
+| `native-files/` | Muse's identity, character, memory and rules |
+| `custom-skills/` | Muse's skills. The main one is `beast-build`. |
+| `library/` | Other people's methods, word for word |
+| `scripts/` | Setup, driving the build (`next.py`), the live save (`sync.sh`), login and other help |
+| `project-template/` | The mould for a new project, and the checker for GitHub |
+| `pixi-global/`, `node-tools/` | Which tools are installed, and the versions that were tested |
+| `tests/` | The tests of this kit itself |
+| `docs/` | The user guide |
 
-**টুলের ভার্সন:** নতুন সেটআপে সবসময় সবচেয়ে নতুনটা বসে। নতুনটা না চললে পরীক্ষা করা ভার্সন বসে। পরে নতুন করতে `scripts/bootstrap.sh --update`, পরীক্ষা করা ভার্সনে ফিরতে `--tested-versions`। প্রতিটা প্রজেক্ট নিজের Rust আর Blood-এর ভার্সন মনে রাখে।
+**Versions of the tools:** a new setup always takes the newest. If the newest does not run, it takes the tested version. Later, `scripts/bootstrap.sh --update` renews them, and `--tested-versions` goes back to the tested ones. Each project remembers its own versions of Rust and Blood.
 
-## কী পরীক্ষা হয়েছে, কী হয়নি
+## What is tested, and what is not
 
-**হয়েছে**, প্রতিটা বদলের পর GitHub-এ আবার চলে:
-- খালি কম্পিউটারে পুরো সেটআপ, মাঝখানে বন্ধ করা, রিসেট, ইন্টারনেট ছাড়া চালানো।
-- স্পেক থেকে শেষ pull request পর্যন্ত পুরো পথ। এখানে GitHub আর এজেন্ট নকল, বাকি সব আসল।
-- পরীক্ষককে ঠকানোর চেষ্টা Python, Rust, Web আর Blood-এ।
-- Claude-এর স্কিলের উদাহরণ থেকে একটা পুরো Rust ওয়েব অ্যাপ, ব্রাউজার টেস্টসহ।
-- আসল skills.sh আর আসল GitHub থেকে স্কিল খোঁজা আর পড়া।
+**Tested**, again on GitHub after every change:
+- The whole setup on an empty computer, switched off in the middle, reset, and run without internet.
+- The whole way from a spec to the last pull request. Here GitHub, the agents and the check of the computer are stand-ins. The scripts, git and the checker are real.
+- On the same way, ten kinds of trouble, such as a setup that is cut off, a branch that you delete, a spec that changes during a review, and a test that never ends.
+- Attempts to cheat the checker in Python, Rust, web and Blood.
+- A whole web app in Rust from the example of the Claude skill, with browser tests. Its code was written beforehand, not by agents.
+- Finding and reading skills from the real skills.sh and the real GitHub.
 
-**হয়নি:**
-- শুরুতে সব ওয়েবসাইটের কার্ড সত্যি একসাথে আসে কি না, আর পরে আর না আসে কি না।
-- **আসল Muse-এ এই কিট এখনো চলেনি।** সব পরীক্ষা হয়েছে Muse-এর মতো করে সাজানো কম্পিউটারে।
-- hook বা ঘণ্টার কাজ থেকে জাগা Muse নতুন এজেন্ট চালাতে পারে কি না জানা নেই। না পারলে সে মূল চ্যাটে একটা লাইন লিখে জানাবে।
-- ৬টার বেশি এজেন্ট বড় কাজে। ১০টা চলেছে শুধু ছোট কাজে।
-- লিংক আর কোড দিয়ে GitHub লগইন, আর `gate.yml`, `judge.yml`, `lock.sh` একটা আসল private প্রজেক্টে।
-- খুঁজে আনা স্কিলে Muse-এর কাজ সত্যি কতটা ভালো হয়। উপরের গবেষণাটা অন্য মডেল দিয়ে করা।
-- Context7 থেকে উত্তর আনা। লগইন ছাড়া চেষ্টা করলে "quota exceeded" এসেছে। লগইন ফ্রি, Muse সেটার লিংকও দেখাবে।
+**Not tested:**
+- **This kit has not run on a real Muse yet.** All tests ran on GitHub's computers, set up like a Muse.
+- Whether the cards for all websites really come together at the start, and whether none come later.
+- Whether a Muse that was woken by the hook or the hourly job can start new agents. If it cannot, it writes one line into the main chat to say so.
+- Many agents at once on large work. In a test by the owner on a real Muse, 10 started together, but on small jobs, and Muse's safety check stopped 4 of them.
+- The GitHub login by link and code, and `gate.yml`, `judge.yml` and `lock.sh` in a real private project.
+- How much better Muse really works with the skills it finds. The study above used other models.
+- Getting answers from Context7. Without a login it said "quota exceeded". The login is free, and Muse shows its link too.
 
-তাই প্রথমে ছোট একটা অ্যাপ দিয়ে শুরু করুন।
+So start with a small app.

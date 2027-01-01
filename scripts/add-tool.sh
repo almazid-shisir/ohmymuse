@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs a program or a library for this computer, in the home folder, and remembers it.
-# A library that a project uses goes into the project instead: cargo add, bun add, uv add, blood add.
+# A library that a project uses goes into the project instead: cargo add, bun add, uv add, blood pkg add.
 #   add-tool.sh <name>...                   from conda-forge through Pixi: postgresql, ffmpeg, libpq, redis-server
 #   add-tool.sh npm:<name> cargo:<name> uv:<name>    from another place
 #   add-tool.sh list                        what was added, and when

@@ -83,7 +83,8 @@ if ! grep -Fq "$mark" "$HOME/.bashrc" 2>/dev/null; then
 fi
 # shellcheck source=/dev/null
 source "$w/bin/rehydrate.sh"
-[ "$login" = 0 ] || { echo; "$w/bin/login.sh" || true; echo; }   # the user can do this while the rest installs
+# The user can do this while the rest installs. 9>&-: a login that waits for them must not keep the lock of this setup.
+[ "$login" = 0 ] || { echo; "$w/bin/login.sh" 9>&- || true; echo; }
 
 step 3 "Installing Pixi, and with it Rust, its tools, Clang, uv, ruff and what the browsers need"
 if ! "$PIXI_HOME/bin/pixi" --version >/dev/null 2>&1 || [ "$update" = 1 ]; then
@@ -154,7 +155,9 @@ elif [ "$update" = 1 ] || ! node_runs || ! browsers_run; then
   get() { # <npm words...>: a fresh install next to the old one, which replaces it only when it works
     rm -rf "$nt/new/node_modules"; cp "$kit/node-tools/package.json" "$nt/new/"
     (cd "$nt/new" && npm "$@" --no-audit --no-fund --loglevel=error >/dev/null) || return 1
-    PLAYWRIGHT_BROWSERS_PATH="$nt/browsers" "$nt/new/node_modules/.bin/playwright" install --only-shell chromium >/dev/null 2>&1 || return 1
+    # Without Chromium a first setup still keeps Context7 and Bloodwright. An update goes back to what was here.
+    PLAYWRIGHT_BROWSERS_PATH="$nt/browsers" "$nt/new/node_modules/.bin/playwright" install --only-shell chromium >"$state/chromium.log" 2>&1 ||
+      [ ! -d "$nt/node_modules" ] || return 1
     rm -rf "$nt/old"; [ ! -d "$nt/node_modules" ] || { mkdir -p "$nt/old"; mv "$nt/node_modules" "$nt"/package*.json "$nt/old/" 2>/dev/null || true; }
     mv "$nt"/new/node_modules "$nt"/new/package*.json "$nt/"
     ln -sfn "$(ls "$nt"/node_modules/@context-dot-dev/blood-browser-linux-*/bin/blood-browser | head -1)" "$w/bin/blood-browser"
@@ -166,7 +169,7 @@ elif [ "$update" = 1 ] || ! node_runs || ! browsers_run; then
   back() { [ ! -d "$nt/old" ] || { rm -rf "$nt/node_modules" "$nt"/package*.json; mv "$nt"/old/* "$nt/"; }; }
   if [ "$tested" = 0 ] && get install "${npm_newest[@]}"; then note "newest versions"
   elif cp "$kit/node-tools/package-lock.json" "$nt/new/" && get ci; then note "the versions this kit was tested with"
-  else back; later "Context7 or a browser" "See: npm, cdn.playwright.dev"; fi
+  else back; later "Context7 or a browser" "Run websites.sh, because the user may not have allowed them all, and then this again. The reason: $state/chromium.log"; fi
   rm -rf "$nt/new" "$nt/old"
 fi
 "$w/bin/add-tool.sh" --again || later "a tool added earlier" "See: add-tool.sh list"
@@ -235,6 +238,6 @@ else
 fi
 
 touch "$state/done"; date +%F > "$state/tried"
-[ "$login" = 0 ] || { echo "==> For the user: show these links now, unless they are connected"; "$w/bin/login.sh" || true; }   # Context7 is here only since step 5
+[ "$login" = 0 ] || { echo "==> For the user: show these links now, unless they are connected"; "$w/bin/login.sh" 9>&- || true; }   # Context7 is here only since step 5
 echo "==> Checking the result"
 "$w/bin/verify.sh"

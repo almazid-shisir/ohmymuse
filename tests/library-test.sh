@@ -24,15 +24,20 @@ sed -n '/^How each task goes:/,/^<!-- ohmymuse end/p' native-files/AGENTS.md | s
 ok "the Work Rules are complete" 'cmp /tmp/$$.one /tmp/$$.two'
 rm -f /tmp/$$.one /tmp/$$.two
 
-# The prompt for Muse stands in two places.
+# The prompt for Muse stands in three places.
 prompt() { awk '/^```/ {inside = 0} inside; /^```text/ {inside = 1}' "$1" | awk '/^Build the product/ {on = 1} on; /says FINISHED/ {exit}'; }
-ok "the README has the prompt of the Claude skill" '[ -n "$(prompt README.md)" ] && [ "$(prompt README.md)" = "$(prompt claude-skill/muse-architect/SKILL.md)" ]'
+for f in README.md README.bn.md; do
+  ok "$f has the prompt of the Claude skill" '[ -n "$(prompt "$f")" ] && [ "$(prompt "$f")" = "$(prompt claude-skill/muse-architect/SKILL.md)" ]'
+done
 ok "the ZIP for Claude holds the same skill. Make it again: python3 -m zipfile -c claude-skill/muse-architect.zip claude-skill/muse-architect" \
   'python3 -c "import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(\"claude-skill/muse-architect.zip\").read(\"muse-architect/SKILL.md\"))" | cmp -s - claude-skill/muse-architect/SKILL.md'
 
-# The user allows all websites at once, at the start. A forgotten one would stop a build later.
-for h in $(bash scripts/websites.sh --list); do
-  ok "$h is in both lists of websites" 'grep -qF "\`$h\`" README.md && grep -qE "[ ,]${h//./\\.}[,.]" claude-skill/muse-architect/SKILL.md'
+# The user allows all websites at once, at the start. A forgotten one would stop a build later, and one too many is a card for
+# nothing. Each page has its list on one line, and no other name with a dot in it belongs on that line.
+sites() { grep -F conda.anaconda.org "$1" | grep -oE '[a-z0-9-]+(\.[a-z0-9-]+)+' | sort -u; }
+for f in README.md README.bn.md claude-skill/muse-architect/SKILL.md; do
+  differ="$(diff <(bash scripts/websites.sh --list | xargs -n1 | sort -u) <(sites "$f") | grep '^[<>]' | xargs)"
+  ok "$f names the websites of the kit, and no other${differ:+ (< is missing, > is too much: $differ)}" '[ -z "$differ" ]'
 done
 
 # Every file that our own pages send an agent to is there.
@@ -40,7 +45,14 @@ for f in $(grep -rhoE '~/workspace/(library|custom-skills)/[A-Za-z0-9_./-]+\.md'
   t="${f#\~/workspace/}"; case "$t" in custom-skills/blood/*) continue ;; esac   # comes with Blood itself
   ok "$t exists" '[ -f "$t" ]'
 done
-for s in $(grep -rhoE '~/workspace/bin/[a-z-]+\.(sh|py)' native-files custom-skills/beast-build library/muse.md claude-skill README.md | sort -u); do
-  ok "$(basename "$s") exists" '[ -f "scripts/$(basename "$s")" ]'
+for s in $(grep -rhoE '~/workspace/(bin|ohmymuse/scripts)/[a-z-]+\.(sh|py)' native-files custom-skills/beast-build library/muse.md claude-skill README.md README.bn.md docs | sort -u); do
+  ok "$s exists" '[ -f "scripts/$(basename "$s")" ]'
+done
+
+# Every link on the pages for people leads to something that is there.
+for f in README.md README.bn.md docs/*.md; do
+  for l in $(grep -oE '\]\([^)#]+' "$f" | cut -c3- | grep -vE '^https?:' | sort -u); do
+    ok "$f: the link to $l works" '[ -e "$(dirname "$f")/$l" ]'
+  done
 done
 echo; [ "$fails" = 0 ] && echo "The library is in order." || { echo "$fails failed"; exit 1; }

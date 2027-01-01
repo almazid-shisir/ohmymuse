@@ -39,6 +39,10 @@ echo old > shared; commit a; git switch -qc spec/two main; echo new >> SPEC.md; 
 git switch -q part/01; git merge -q spec/two >/dev/null 2>&1; echo both > shared
 want ok                 "merging the user's newer spec" 'commit merge'
 
+truncate -s 96M big.bin
+want "no file over 100 MB" "a file that GitHub does not take" 'commit big'
+git reset -q; rm big.bin
+
 echo "Pushes"
 want ok                 "push a branch"                 'git push -q origin part/01'
 want "pull request that the user merges" "code pushed to main" 'git push -q origin part/01:main'
@@ -46,6 +50,13 @@ git switch -qc spec/three main; echo new >> SPEC.md; commit "a new spec"
 want ok                 "a new spec pushed to main"     'git push -q origin spec/three:main'
 git switch -q part/01; git commit -q --amend -m other
 want "erase work"       "forced push"                   'git push -q --force origin part/01'
+
+echo "The note of a red run on GitHub"
+tell() { bash "$kit/project-template/tools/tell.sh" "$@"; }
+want "::error::one%0A50%25 of it" "it holds the end of the log" 'tell 1 bash -c "echo one; echo 50% of it; exit 3"'
+want ok                 "the exit code stays"           'tell 1 bash -c "exit 3" >/dev/null; [ $? = 3 ]'
+want ok                 "a green step has none"         '! tell 1 echo fine | grep -q "::error::"'
+want "stopped after 0.02 minutes" "a step that hangs is stopped" 'tell 0.02 sleep 60'
 
 echo "lock.sh"
 mkdir -p "$box/bin" "$box/gh"; export PATH="$box/bin:$PATH" GH="$box/gh" LOCK_TEST_TRIES=2 LOCK_TEST_PAUSE=0

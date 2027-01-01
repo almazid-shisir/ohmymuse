@@ -20,7 +20,9 @@ import datetime
 import json
 import os
 import re
+import shutil
 import sys
+import zlib
 from pathlib import Path
 
 import spec as specs
@@ -91,10 +93,11 @@ def slot_help(kind):
     return dict(re.findall(r"^\| `\{([A-Z_]+)\}` \| (.*?) \|$", text, re.MULTILINE))
 
 
-def change(top, base, head):
-    """The same for the same change, also after the newest base was merged into it."""
-    diff = git(top, "diff", "--binary", "--full-index", f"{base}...{head}", "--", ".", ":(exclude)PROGRESS.md")
-    return git(top, "patch-id", "--stable", stdin=diff + "\n").split(" ")[0]
+def change(top, base, part):
+    """The same for the same change by the same rules, also after the newest base was merged into it."""
+    diff = git(top, "diff", "--binary", "--full-index", f"{base}...part/{part}", "--", ".", ":(exclude)PROGRESS.md") + "\n"
+    rules = specs.read(top).part(part)
+    return f"{git(top, 'patch-id', '--stable', stdin=diff).split(' ')[0]}-{zlib.crc32((rules.gets + rules.text).encode()):x}"
 
 
 def folder_of(top):
@@ -110,8 +113,9 @@ def found_skills(box, part=None):
 def worktree(top, part, base):
     """The part's own folder and branch. A builder that was cut off left it behind: use it again."""
     folder, branch = top / ".worktrees" / part, f"part/{part}"
-    if folder.is_dir():
+    if (folder / ".git").exists():
         return folder, branch
+    shutil.rmtree(folder, ignore_errors=True)   # half removed by a run that was cut off. Without its .git, git would take it for the main folder
     git(top, "worktree", "prune")
     if git(top, "branch", "--list", branch):
         if git(top, "rev-list", "--count", f"{base}..{branch}") == "0":   # merged earlier: start from what is there now
@@ -273,7 +277,7 @@ def make(top, kind, name="", slots=None):
               + (" The review checks it answers are the lines of REVIEW.md, not this list." if review.is_file() and kind in ("build", "fix") else ""))]
     worker = (KIT / "library/pstack/skills/poteto-mode/worker.md").read_text(encoding="utf-8").strip()
     if name and kind not in OWN:
-        about |= {"commit": git(folder, "rev-parse", "HEAD"), "change": change(top, base, f"part/{name}")}
+        about |= {"commit": git(folder, "rev-parse", "HEAD"), "change": change(top, base, name)}
     parts = [f"<!-- {json.dumps(about)} -->", "# Your brief", "", f"Run this first: `touch {path.with_suffix('.started')}`", "", prompt, "", "## Rules for every agent", "", block(ROLES.parent / "common.md"), "",
              "## Voice", "", block(ROLES.parent / "voice.md"), "", "## Working for the operator", "", worker, "",
              "## This kit", "", block(KIT / "custom-skills/beast-build/overlay.md"), "", "## The task's own facts", "",

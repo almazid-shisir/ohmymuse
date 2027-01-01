@@ -37,11 +37,16 @@ echo four >> .worktrees/02-login/new.txt; "$bin/sync.sh" once; git fetch -q
 ok "a save from another computer is kept"         "git log --format=%s origin/backup/part/02-login | grep -q '^other$' && git show origin/backup/part/02-login:new.txt | grep -q four"
 truncate -s 96M .worktrees/02-login/big.bin; "$bin/sync.sh" once
 ok "a file GitHub refuses is named"               "[[ \"\$(\"$bin/sync.sh\" status)\" == *'too big for GitHub: big.bin'* ]]"
-rm .worktrees/02-login/big.bin; "$bin/sync.sh" once
+truncate -s 101M .worktrees/02-login/big.bin; git -C .worktrees/02-login add big.bin; "$bin/sync.sh" once; rc=$?
+ok "also when an agent has added it already"      "[ $rc = 0 ] && [[ \"\$(\"$bin/sync.sh\" status)\" == *'too big for GitHub: big.bin'* ]]"
+git -C .worktrees/02-login rm -q --cached big.bin; rm .worktrees/02-login/big.bin; "$bin/sync.sh" once
 ok "and forgotten when it is gone"                "[[ \"\$(\"$bin/sync.sh\" status)\" != *big.bin* ]]"
 mkdir .worktrees/02-login/inner && git init -q .worktrees/02-login/inner && (cd .worktrees/02-login/inner && echo i > i && git add -A && git commit -qm i); "$bin/sync.sh" once
 ok "a repository inside is named"                 "[[ \"\$(\"$bin/sync.sh\" status)\" == *'repository inside'*inner* ]]"
 rm -rf .worktrees/02-login/inner; "$bin/sync.sh" once
+touch -d "20 minutes ago" .git/worktrees/02-login/index.lock; touch .git/index.lock; "$bin/sync.sh" once
+ok "a lock that a reset left behind is taken away" "[ ! -e .git/worktrees/02-login/index.lock ]"
+ok "and not the one of a command at work"         "[ -e .git/index.lock ]"; rm -f .git/index.lock
 
 cd "$HOME" || exit 1; rm -rf "$p"; "$bin/sync.sh" lost > "$box/out" 2>&1
 cd "$p" || { cat "$box/out"; exit 1; }
@@ -52,6 +57,10 @@ ok "a finished part stays finished"               "[ ! -e .worktrees/03-done ]"
 ok "its hooks work again"                         "[ \$(git config core.hooksPath) = tools/hooks ]"
 echo five >> .worktrees/02-login/new.txt; "$bin/sync.sh" once; rc=$?
 ok "and the save goes on"                         "[ $rc = 0 ] && git fetch -q && git show origin/backup/part/02-login:new.txt | grep -q five"
+touch .git/ohmymuse-half; rm -rf .worktrees/02-login a.txt; was="$(count)"; "$bin/sync.sh" once
+ok "a project that came back only in part is not saved" "[ \"$was\" = \"\$(count)\" ]"
+cd "$HOME" || exit 1; "$bin/sync.sh" lost >/dev/null 2>&1; cd "$p" || exit 1
+ok "but brought back once more"                   "grep -q five .worktrees/02-login/new.txt && [ -e a.txt ] && [ ! -e .git/ohmymuse-half ]"
 
 # the background job: one at a time, and it can be stopped
 export SYNC_EVERY=1; "$bin/sync.sh" start; one="$(cat "$w/.ohmymuse/sync/pid")"; "$bin/sync.sh" start

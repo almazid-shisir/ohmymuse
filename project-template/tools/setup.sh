@@ -8,6 +8,10 @@ bin="$HOME/.local/bin"; mkdir -p "$bin"; export PATH="$bin:$HOME/.blood/bin:$PAT
 has() { [ -n "$(git ls-files "$1" "*/$1")" ]; }
 version() { sed -n "s/^$1=//p" tools/versions 2>/dev/null; }
 get() { curl -fsSL --retry 3 --proto '=https' "$1" -o "$2"; }
+pixi() {   # Pixi installs programs from conda-forge, like on Muse
+  [ -x "$bin/pixi" ] || { get https://github.com/prefix-dev/pixi/releases/latest/download/pixi-x86_64-unknown-linux-musl.tar.gz "$HOME/pixi.tar.gz"; tar -xzf "$HOME/pixi.tar.gz" -C "$bin" pixi; }
+  "$bin/pixi" "$@"
+}
 
 if has pyproject.toml; then command -v uv >/dev/null || pipx install uv; fi
 if has package.json; then command -v bun >/dev/null || npm install --global bun; fi
@@ -36,10 +40,16 @@ for t in $wanted; do
     *)       conda+=("${t#pixi:}") ;;
   esac
 done
-if [ "${#conda[@]}" -gt 0 ]; then   # from conda-forge, like on Muse
-  get https://github.com/prefix-dev/pixi/releases/latest/download/pixi-x86_64-unknown-linux-musl.tar.gz "$HOME/pixi.tar.gz"
-  tar -xzf "$HOME/pixi.tar.gz" -C "$bin" pixi
-  env="$HOME/spec-tools"; mkdir -p "$env"; cd "$env"
-  "$bin/pixi" init -q . && "$bin/pixi" add -q "${conda[@]}" && "$bin/pixi" install -q
+if [ "${#conda[@]}" -gt 0 ]; then
+  env="$HOME/spec-tools"; mkdir -p "$env"
+  (cd "$env" && pixi init -q . && pixi add -q "${conda[@]}" && pixi install -q)
   [ -z "${GITHUB_PATH:-}" ] || echo "$env/.pixi/envs/default/bin" >> "$GITHUB_PATH"
+fi
+
+# A desktop app is tested on the kit's screen in memory, at the same path as on Muse.
+if git grep -qF workspace/bin/screen.sh -- tests && [ ! -x "$HOME/workspace/bin/screen.sh" ]; then
+  kit="https://raw.githubusercontent.com/almazid-shisir/ohmymuse/main"; mkdir -p "$HOME/workspace/bin" "$HOME/workspace/pixi-global"
+  for f in pixi.toml pixi.lock; do get "$kit/pixi-global/$f" "$HOME/workspace/pixi-global/$f"; done
+  get "$kit/scripts/screen.sh" "$HOME/workspace/bin/screen.sh"; chmod +x "$HOME/workspace/bin/screen.sh"
+  (cd "$HOME/workspace/pixi-global" && pixi install -q --locked -e desktop)
 fi
