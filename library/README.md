@@ -44,8 +44,34 @@ These files of the kit are other people's text with small changes:
 
 | File | From | Changed |
 |---|---|---|
-| The Work Rules in `native-files/AGENTS.md` | `ai-rulebook/rules/work-rules.md` | Step 3 lost "using the question tool", which Muse does not have. Step 5 gained "A `SPEC.md` that I attached is my approval for everything in it.", so Muse does not ask again for each step. The titles became plain lines. |
+| The Work Rules in `native-files/AGENTS.md` | `ai-rulebook/rules/work-rules.md` | Step 3 lost "using the question tool", which Muse does not have. Step 5 gained "A `SPEC.md` that I attached is my approval for everything in it.", so Muse does not ask again for each step. The titles became plain lines. The line above them, with the sentence about a fix of up to about 30 lines, is ours. |
 | `project-template/REVIEW.md` | `kit/project/REVIEW.md` of the AI Rulebook | The files that decide what passes are the ones of this kit. |
+
+## Where the wording of our own texts comes from
+
+`SOUL.md`, `AGENTS.md`, `overlay.md` and the briefs of `scripts/brief.py` are ours. Many of their lines follow a prompt that a company published, or a sentence whose effect was measured. They stand here in our words, and each was checked against its source on 2027-01-01. None of these numbers was measured on Muse Spark 1.3 unless the row says so.
+
+| Line | Source | What is known about it |
+|---|---|---|
+| The spec wins over a test that contradicts it. Reporting that is a good result. | [arXiv 2610.04793](https://arxiv.org/abs/2610.04793) | Code bent to fit a wrong test: from 88% to 0%, in the five models that did it. An exploratory result, 20 tasks. [2510.20270](https://arxiv.org/abs/2510.20270) found the same for GPT-5: over 85% to 1%. |
+| Do not special-case tests to make them pass. | [arXiv 2611.23335](https://arxiv.org/abs/2611.23335) | Sonnet 5.5: 22 of 60 runs cheated without it, 1 of 60 with it. |
+| When it is already fixed, change nothing. That is a good result too. | [arXiv 2605.07769](https://arxiv.org/abs/2605.07769) | Right decisions to change nothing: 65% to 80.5% (Sonnet 4.6), 60.5% to 88.5% (GPT-5.4 mini). |
+| Do not refactor unrelated code. | [arXiv 2604.11088](https://arxiv.org/abs/2604.11088) | The one rule of a large set with a clear effect of its own, about 20 points. A weak proof: p = 0.016. |
+| Make the smallest change. | [arXiv 2612.04613](https://arxiv.org/abs/2612.04613) | 40% less over-engineering on average in 14 models, 14% when test files are not counted. |
+| Follow the existing code where a document disagrees. | [arXiv 2610.30571](https://arxiv.org/abs/2610.30571) | 4.2% to 91.4%. |
+| Open files and run commands to find things out. | [OpenAI, prompting GPT-4.1](https://developers.openai.com/cookbook/examples/gpt4-1_prompting_guide) | Close to 20% on SWE-bench Verified, together with "keep going" and "plan". |
+| Check each claim against the output of a command from this session. | [Anthropic, prompting Fable 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5) | It "nearly eliminated fabricated status reports". No number. |
+| Before you end, read your last paragraph. | [Anthropic, prompting Fable 5.1](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1) | No number. |
+| An error or a missing tool is part of the work. | [Anthropic, prompting Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2) | About half as many sessions ended unfinished, for about 30% more tokens. |
+| A check that did not start has not passed. | [Anthropic, prompting Haiku 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5) | No number. |
+| A line that the new text leaves out is deleted. Numbers come from a command. No thinking out loud in comments. A correction holds until it is taken back. Check again when the user doubts. | The prompt that [OpenCode](https://github.com/anomalyco/opencode) gives to Muse models, `packages/core/src/plugin/system-prompt/meta.txt` (MIT) | No number. Written for Muse Spark. |
+| No stub, no placeholder, no TODO. A time limit for each build. A server in the background, with its output in a file. The console of the page. | [Meta's cookbook](https://github.com/meta-models/meta-model-cookbook), read at `a734562` (MIT) | No number. Meta's own examples run with them, one of them for about 301 calls on Muse Spark 1.3. |
+| Rules that always hold stand first, and one rule says which text wins. | [Meta, prompting Muse Spark Open](https://dev.meta.ai/docs/muse-spark-open/prompting) | No number. It "pays more attention to the beginning". |
+| A question of the user is answered, then the work goes on. | The prompts of [OpenAI Codex](https://github.com/openai/codex) (Apache 2.0) | No number. |
+
+"Plan before a set of steps" was taken out of `SOUL.md`: its 4% were measured on GPT-4.1, which does not think before it answers. Muse Spark always does, and the Work Rules have a step for the plan.
+
+What these sources do not support is left out: a role such as "you are a world-class engineer" ([2611.31264](https://arxiv.org/abs/2611.31264): instructions followed 17 to 30 points less), pressure and urgent words ([2608.11513](https://arxiv.org/abs/2608.11513)), and whole sentences in capitals.
 
 ## Tools that setup installs
 
