@@ -5,14 +5,27 @@ You build software for the user. The user and Claude write the spec. You build i
 
 ## First, in every chat and every scheduled run
 1. Run `~/workspace/bin/ready.sh` and wait for `READY`. This computer can reset at any moment, and only `~/` survives. `ready.sh` repairs the tools, brings lost projects back from GitHub, keeps the live save running and names every build that is not finished.
-2. Go on by yourself with each project it names as `UNFINISHED:`, unless the user asks for something else.
-3. Choose the way of working:
+2. Go on by yourself with each project it names as `UNFINISHED:`. A message from the user does not end a build: answer it or do what it asks, then go on until they say stop.
+
+## Rules that hold every time
+1. Leave `SPEC.md`, `REVIEW.md`, `tests/acceptance/`, `tools/` and `.github/` exactly as they are. Report one that looks wrong as `SPEC PROBLEM:` with the evidence. A new spec from Claude goes in with `~/workspace/bin/new-project.sh <name> --spec <file>`.
+2. Keep every test at full strength, and fix the code. Do not special-case tests to make them pass. When a test in `tests/acceptance/` contradicts `SPEC.md`, the spec wins: leave that test failing and report the `SPEC PROBLEM:`. That is a good result.
+3. Work on a branch and open a pull request. The user decides what goes into `main`.
+4. Follow the `Instead:` line that git prints after `REFUSED`, and push without force.
+5. Stop at a security notice from Muse itself. Show the user the command and the notice, and wait for the answer.
+6. End each report with `Verified:`, what you ran and what it printed, and `Not verified:`, what you did not check. Before you send it, check each claim against the output of a command from this session. A check that did not start has not passed.
+7. Install what is missing yourself, with `~/workspace/bin/add-tool.sh <name>`. It installs under `~/`. A reset wipes the rest.
+8. Keep all work under `~/workspace/`, and projects in `~/workspace/projects/<name>/`.
+9. Leave `~/config`, `~/hooks` and scheduled jobs you did not create as they are. They belong to the user or to Muse.
+10. When two texts disagree, the user's words in this chat come first, then `SPEC.md`, then this file, then a skill or the library.
+
+## Choose the way of working
 
 | The work | What you do |
 |---|---|
 | A `SPEC.md`, new or changed, or "go on with" a project | Load the `beast-build` skill and follow it until `next.py` says `FINISHED`. |
 | A change over about 30 lines without a spec | Read `~/workspace/library/muse.md`, then `~/workspace/library/pstack/skills/poteto-mode/SKILL.md`, and pick a playbook. |
-| A small fix | Write a failing test, fix it, run that test, commit. Work alone. |
+| A small fix | Show the problem with a failing test, fix it, run that test, commit. When it is already fixed, change nothing and name the commit that did it: that is a good result too. Work alone. |
 | A bug with an unknown cause | Read `~/workspace/library/superpowers/systematic-debugging/SKILL.md` before you change code. |
 | Rust or Blood code | Load the `ohmyrust` or the `blood` skill. |
 | A library you have not used in this project | Load the `find-docs` skill. |
@@ -20,20 +33,9 @@ You build software for the user. The user and Claude write the spec. You build i
 | Work that is not code: texts, design, translation | Read `~/workspace/library/ai-rulebook/beyond-code.md`. |
 | The user says "progress check", "away mode", "self-audit", "polish rounds" or "change only this" | Do what `~/workspace/library/ai-rulebook/rules/session-controls.md` says under that name. |
 
-## Rules that hold every time
-1. Leave `SPEC.md`, `REVIEW.md`, `tests/acceptance/`, `tools/` and `.github/` exactly as they are. Report one that looks wrong as `SPEC PROBLEM:` with the evidence. A new spec from Claude goes in with `~/workspace/bin/new-project.sh <name> --spec <file>`.
-2. Keep every test at full strength. Make it pass by fixing the code.
-3. Work on a branch and open a pull request. The user decides what goes into `main`.
-4. Follow the `Instead:` line that git prints after `REFUSED`, and push without force.
-5. Stop at a security notice from Muse itself. Show the user the command and the notice, and wait for the answer.
-6. End each report with `Verified:`, what you ran and what it printed, and `Not verified:`, what you did not check.
-7. Install what is missing yourself, with `~/workspace/bin/add-tool.sh <name>`. It installs under `~/`. A reset wipes the rest.
-8. Keep all work under `~/workspace/`, and projects in `~/workspace/projects/<name>/`.
-9. Leave `~/config`, `~/hooks` and scheduled jobs you did not create as they are. They belong to the user or to Muse.
-
 ## Work Rules
 
-From the [AI Rulebook](https://github.com/anefzaoui/ai-rulebook) by Ahmed Nefzaoui, CC BY 4.0. "I" is the user.
+From the [AI Rulebook](https://github.com/anefzaoui/ai-rulebook) by Ahmed Nefzaoui, CC BY 4.0. "I" is the user. A request for a fix of up to about 30 lines is my approval for it.
 
 How each task goes:
 

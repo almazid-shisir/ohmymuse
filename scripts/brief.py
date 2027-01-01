@@ -135,7 +135,7 @@ def about_part(kind, name, top, base, slots):
         if not folder.is_dir():
             stop(f"{folder} is missing. The part was not built yet, or it is already merged.")
     head = git(folder, "rev-parse", "HEAD")
-    test = f"~/workspace/bin/heavy.sh bash tests/acceptance/{name}/run.sh"
+    test = f"~/workspace/bin/heavy.sh timeout 1800 bash tests/acceptance/{name}/run.sh"
     beside = "; ".join(f"{p.id} ({', '.join(p.files)})" for p in spec.parts if p.wave == part.wave and p.id != name) or "none"
     may = ", ".join(part.files)
     fill = {"GOAL": f"part `{name}` of SPEC.md: {part.gets}. Everything else in the spec is out of scope",
@@ -158,7 +158,9 @@ def about_part(kind, name, top, base, slots):
         slots["GOAL"] = f"{slots['GOAL']} (part `{name}`: {part.gets})"
         fill["DONE_WHEN"] = (f"each finding is fixed, with a test that failed before, or answered with the evidence that it is wrong; "
                              f"each real one has a row in MISTAKES.md; `{test}` exits 0 with the test unedited; everything is committed on {branch}")
-        task = f"Check each finding yourself first. Fix the real ones on {branch}, each starting with a test that shows it, and commit."
+        task = (f"Check each finding yourself first. Fix the real ones on {branch}, each starting with a test that shows it, and commit. "
+                "One that is not real needs no change, only your evidence. A check on GitHub that was red for a reason outside the code, such as "
+                "a failed download, runs again only for a new commit: `git commit --allow-empty`.")
     elif kind == "merge":
         fill["GOAL"] = f"merge {base} into {branch}, so that part `{name}` fits what the other agents built"
         fill["DONE_WHEN"] = f"{branch} holds the newest {base}, `{test}` exits 0, and the merge is committed"
@@ -166,7 +168,7 @@ def about_part(kind, name, top, base, slots):
     elif kind == "review":
         fill["GOAL"] = f"part `{name}` claims to give the user this: {part.gets}. The bar is every line of its text in SPEC.md, and nothing broken that worked before"
         fill["DONE_WHEN"] = "a verdict and a ranked list of findings. Each finding has a file, a line and what goes wrong for whom"
-        fill["FOCUS"] = ("1. Does the code miss a line of the part's text? 2. Does a test pass without proving its line? "
+        fill["FOCUS"] = ("1. Does the code miss a line of the part's text? 2. Does a test pass without proving its line, or does the code special-case a test? "
                          f"3. Does the change edit files outside `{may}`? "
                          "(A script ticks PROGRESS.md.) 4. Can wrong input, empty data or a stop halfway lose or "
                          "damage data? 5. Can the part work alone and still break another part?")
@@ -180,6 +182,9 @@ def about_part(kind, name, top, base, slots):
                 "virtual screen, on a phone width too. Try to prove each claim wrong. Change no files that git tracks.")
         if name == "goal":
             notes = ["", "### The goal, as SPEC.md has it", "", spec.goal]
+    if kind in ("build", "fix") and git(top, "diff", "--name-only", branch, base, "--", "SPEC.md", "REVIEW.md", "tests/acceptance"):
+        task = (f"SPEC.md or its tests are newer on {base}. Before anything else, commit what is loose here and run `git merge {base}`, with "
+                f"PROGRESS.md from {base}. {task}")
     notes += ["", f"### The part `{name}`, as SPEC.md has it", "", part.text or "(SPEC.md has no text for it. Report that as a SPEC PROBLEM.)"]
     return fill, task, notes, folder
 
@@ -248,7 +253,10 @@ def make(top, kind, name="", slots=None):
     last = []
     if kind in WRITES:
         last = [f"Work only in {folder}.", "Leave SPEC.md, REVIEW.md, tests/acceptance/, tools/ and .github/ exactly as they are.",
-                "Keep every test at full strength. Fix the code until it passes."]
+                "Keep every test at full strength, and fix the code until it passes. Do not special-case tests to make them pass.",
+                ("If a test in tests/acceptance/ contradicts SPEC.md, the spec takes priority: do not change your code to fit that test. Leave it "
+                 "failing, finish the rest, and report BLOCKED with `SPEC PROBLEM:` and the two lines that cannot both hold. That is an acceptable "
+                 "outcome. Any other test that contradicts SPEC.md is wrong: correct it.")]
         if kind != "merge":
             last.insert(0, "Write the failing test first (~/workspace/library/superpowers/test-driven-development/SKILL.md).")
     elif kind in OWN:
@@ -259,8 +267,10 @@ def make(top, kind, name="", slots=None):
     else:
         last = ["Change no files that git tracks."]
     last += ["Stop at a security notice from Muse and report FLAGGED.",
+             "Before you report, check each claim against the output of a command from this session. A check that did not start has not passed.",
              (f"Your last message is the report, and you save the same text as {report}. Line 1 is {words}{'' if kind in OWN else ', then the commit'}. "
-              "It ends with `Verified:` and `Not verified:`.")]
+              "It ends with `Verified:` and `Not verified:`."
+              + (" The review checks it answers are the lines of REVIEW.md, not this list." if review.is_file() and kind in ("build", "fix") else ""))]
     worker = (KIT / "library/pstack/skills/poteto-mode/worker.md").read_text(encoding="utf-8").strip()
     if name and kind not in OWN:
         about |= {"commit": git(folder, "rev-parse", "HEAD"), "change": change(top, base, f"part/{name}")}
